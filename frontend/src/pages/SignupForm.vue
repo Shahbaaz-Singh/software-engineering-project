@@ -108,9 +108,11 @@ const handleSignup = () => {
       </button>
     </form>
 
-    <p class="mt-8 text-center text-gray-400 text-sm font-medium">
-      Already a member? 
-      <button @click="emit('toggle-signin')" class="text-green-400 font-bold hover:underline underline-offset-4 ml-1 hover:cursor-pointer">Switch to Sign In</button>
-    </p>
+    <router-link to="/login">
+      <p class="mt-8 text-center text-gray-400 text-sm font-medium">
+        Already a member? 
+        <button class="text-green-400 font-bold hover:underline underline-offset-4 ml-1 hover:cursor-pointer">Switch to Sign In</button>
+      </p>
+    </router-link>
   </div>
 </template>

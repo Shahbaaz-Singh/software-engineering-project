@@ -1,21 +1,4 @@
 <script setup>
-import { ref } from 'vue'
-import SigninForm from './components/SigninForm.vue'
-import SignupForm from './components/SignupForm.vue'
-
-const isLogin = ref(true)
-
-const togglePage = () => {
-  isLogin.value = !isLogin.value
-}
-
-const handleLogin = (data) => {
-  console.log('App: Login handled', data)
-}
-
-const handleSignup = (data) => {
-  console.log('App: Signup handled', data)
-}
 </script>
 
 <template>
@@ -28,18 +11,7 @@ const handleSignup = (data) => {
     <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-green-600/10 rounded-full blur-[120px] animate-pulse delay-700"></div>
 
     <main class="relative z-10 w-full px-4 flex justify-center items-center">
-      <Transition name="fade" mode="out-in">
-        <SigninForm 
-          v-if="isLogin" 
-          @toggle-signup="togglePage" 
-          @login="handleLogin"
-        />
-        <SignupForm 
-          v-else 
-          @toggle-signin="togglePage" 
-          @signup="handleSignup"
-        />
-      </Transition>
+      <router-view />
     </main>
   </div>
 </template>
