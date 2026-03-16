@@ -17,10 +17,14 @@ const handleSignup = () => {
   console.log('Signing up with:', name.value, email.value)
   emit('signup', { name: name.value, email: email.value, password: password.value })
 }
-</script>
+</script>   
 
 <template>
-  <div class="w-full max-w-lg p-8! glass rounded-3xl neon-glow transition-all duration-300 hover:scale-[1.01]">
+  <div class="min-h-screen w-full flex items-center justify-center bg-cover bg-center bg-no-repeat relative px-4" style="background-image: url('/bg.png')">
+    <!-- Overlay for better readability -->
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]"></div>
+
+    <div class="w-full max-w-lg p-8! glass rounded-3xl neon-glow transition-all duration-300 hover:scale-[1.01] relative z-10">
     <div class="mb-4! text-center">
       <div class="inline-flex items-center justify-center w-16 h-16 mb-4! rounded-2xl bg-green-500/20 neon-border">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-green-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
@@ -114,5 +118,6 @@ const handleSignup = () => {
         <button class="text-green-400 font-bold hover:underline underline-offset-4 ml-1 hover:cursor-pointer">Switch to Sign In</button>
       </p>
     </router-link>
+  </div>
   </div>
 </template>

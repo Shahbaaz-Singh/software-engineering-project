@@ -13,7 +13,11 @@ const handleLogin = () => {
 </script>
 
 <template>
-  <div class="w-full max-w-md p-8! glass rounded-3xl neon-glow transition-all duration-300 hover:scale-[1.01]">
+  <div class="min-h-screen w-full flex items-center justify-center bg-cover bg-center bg-no-repeat relative px-4" style="background-image: url('/bg.png')">
+    <!-- Overlay for better readability -->
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]"></div>
+    
+    <div class="w-full max-w-md p-8! glass rounded-3xl neon-glow transition-all duration-300 hover:scale-[1.01] relative z-10">
     <div class="mb-10! text-center">
       <div class="inline-flex items-center justify-center w-16 h-16 mb-4! rounded-2xl bg-green-500/20 neon-border">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-green-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
@@ -77,5 +81,6 @@ const handleLogin = () => {
       <button class="text-green-400 font-bold hover:underline underline-offset-4 ml-1 hover:cursor-pointer">Join the revolution</button>
     </p>
   </router-link>
+  </div>
   </div>
 </template>
