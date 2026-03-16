@@ -60,7 +60,12 @@ const getStatusVariant = (status) => {
     </template>
 
     <div class="divide-y divide-[var(--border-color)] transition-colors">
-      <div v-for="req in requests" :key="req.id" class="p-4 flex items-center gap-4 hover:bg-[var(--bg-main)]/50 transition-colors group">
+      <router-link 
+        v-for="req in requests" 
+        :key="req.id" 
+        :to="`/requests/${req.id}`"
+        class="p-4 flex items-center gap-4 hover:bg-[var(--bg-main)]/50 transition-colors group cursor-pointer"
+      >
         <Avatar :name="req.requester" size="sm" />
         <div class="flex-1 min-w-0">
           <div class="flex items-center justify-between mb-1">
@@ -73,10 +78,10 @@ const getStatusVariant = (status) => {
             <span>{{ req.date }}</span>
           </div>
         </div>
-        <button class="p-1 rounded-md text-[var(--text-muted)] opacity-0 group-hover:opacity-100 hover:bg-[var(--bg-main)] hover:text-[var(--text-main)] transition-all border border-transparent hover:border-[var(--border-color)]">
+        <button @click.prevent class="p-1 rounded-md text-[var(--text-muted)] opacity-0 group-hover:opacity-100 hover:bg-[var(--bg-main)] hover:text-[var(--text-main)] transition-all border border-transparent hover:border-[var(--border-color)]">
           <MoreHorizontal class="h-4 w-4" />
         </button>
-      </div>
+      </router-link>
     </div>
   </Card>
 </template>
