@@ -48,7 +48,7 @@ const getStatusIcon = (status) => {
       ]"
     ></div>
     
-    <Card class="h-full relative overflow-hidden transition-all duration-300 group-hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/5 flex flex-col">
+    <router-link :to="`/requests/${request.id}`" class="h-full relative overflow-hidden transition-all duration-300 group-hover:-translate-y-1 hover:shadow-2xl hover:shadow-black/5 flex flex-col cursor-pointer">
       <div class="p-6 flex-1 flex flex-col">
         <!-- Top Header: Badge & Actions -->
         <div class="flex items-center justify-between mb-5">
@@ -58,7 +58,7 @@ const getStatusIcon = (status) => {
           </Badge>
           <div class="flex items-center gap-2">
             <span class="text-[10px] uppercase font-bold text-[var(--text-muted)] tracking-widest">{{ request.date }}</span>
-            <button class="p-1.5 rounded-lg hover:bg-[var(--bg-main)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors">
+            <button @click.prevent class="p-1.5 rounded-lg hover:bg-[var(--bg-main)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors">
               <MoreHorizontal class="h-4 w-4" />
             </button>
           </div>
@@ -99,10 +99,10 @@ const getStatusIcon = (status) => {
       
       <!-- Quick View Button -->
       <div class="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-4 group-hover:translate-x-0">
-         <button class="bg-[var(--accent-color)] text-white p-3 rounded-2xl shadow-xl shadow-[var(--accent-color)]/30 hover:scale-110 active:scale-95 transition-all">
+         <div class="bg-[var(--accent-color)] text-white p-3 rounded-2xl shadow-xl shadow-[var(--accent-color)]/30 hover:scale-110 active:scale-95 transition-all">
             <ArrowUpRight class="h-5 w-5" />
-         </button>
+         </div>
       </div>
-    </Card>
+    </router-link>
   </div>
 </template>

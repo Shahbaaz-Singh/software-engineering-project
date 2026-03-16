@@ -26,6 +26,21 @@ const router = createRouter({
             component: () => import("../pages/manager/ClientRequests.vue"),
         },
         {
+            path: "/requests/:id",
+            name: "RequestDetails",
+            component: () => import("../pages/manager/RequestDetails.vue"),
+        },
+        {
+            path: "/projects",
+            name: "Projects",
+            component: () => import("../pages/manager/Projects.vue"),
+        },
+        {
+            path: "/projects/:id",
+            name: "ProjectDetails",
+            component: () => import("../pages/manager/ProjectDetails.vue"),
+        },
+        {
             path: "/",
             redirect: "/dashboard",
         },
