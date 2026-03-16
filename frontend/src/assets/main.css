@@ -1,17 +1,33 @@
 @import "tailwindcss";
 
 :root {
-  --bg-dark: #09090b;
-  --accent-green: #22c55e;
-  --accent-glow: rgba(34, 197, 94, 0.4);
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  
+  /* Light Theme */
+  --bg-main: #f8fafc; /* slate-50 */
+  --bg-card: #ffffff;
+  --text-main: #0f172a; /* slate-900 */
+  --text-muted: #64748b; /* slate-500 */
+  --border-color: #e2e8f0; /* slate-200 */
+  --accent-color: #22c55e; /* green-500 */
+}
+
+.dark {
+  --bg-main: #020617; /* slate-950 */
+  --bg-card: #0f172a; /* slate-900 */
+  --text-main: #f1f5f9; /* slate-100 */
+  --text-muted: #94a3b8; /* slate-400 */
+  --border-color: #1e293b; /* slate-800 */
+  --accent-color: #4ade80; /* green-400 */
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-  background-color: var(--bg-dark);
-  color: #fff;
-  min-height: 100vh;
-  width: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 #app {
@@ -19,6 +35,7 @@ body {
   min-height: 100vh;
 }
 
+/* Glassmorphism Classes */
 .glass {
   background: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(12px);
@@ -26,22 +43,47 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+.dark .glass {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
 .neon-glow {
-  box-shadow: 0 0 15px var(--accent-glow);
+  box-shadow: 0 0 40px rgba(34, 197, 94, 0.15);
 }
 
 .neon-border {
-  border-color: var(--accent-green);
-  box-shadow: 0 0 10px var(--accent-glow);
+  border: 1px solid rgba(34, 197, 94, 0.3);
 }
 
-/* Custom transitions */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.5s ease;
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-main);
+  color: #0f172a; /* slate-900 */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
+#app {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* Modern scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #e2e8f0; /* slate-200 */
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #cbd5e1; /* slate-300 */
 }

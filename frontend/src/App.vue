@@ -2,46 +2,26 @@
 </script>
 
 <template>
-  <div class="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-black font-sans">
-    <div 
-      class="absolute inset-0 z-0 bg-cover bg-center grayscale opacity-40 brightness-50"
-      style="background-image: url('/bg.png')"
-    ></div>
-    <div class="absolute -top-40 -left-40 w-96 h-96 bg-green-500/20 rounded-full blur-[100px] animate-pulse"></div>
-    <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-green-600/10 rounded-full blur-[120px] animate-pulse delay-700"></div>
-
-    <main class="relative z-10 w-full px-4 flex justify-center items-center">
-      <router-view />
-    </main>
-  </div>
+  <router-view v-slot="{ Component }">
+    <transition name="page-fade" mode="out-in">
+      <component :is="Component" />
+    </transition>
+  </router-view>
 </template>
 
 <style>
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.fade-enter-from {
+.page-fade-enter-from {
   opacity: 0;
-  transform: translateY(20px) scale(0.95);
+  transform: translateY(4px);
 }
 
-.fade-leave-to {
+.page-fade-leave-to {
   opacity: 0;
-  transform: translateY(-20px) scale(0.95);
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #000;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #22c55e;
-  border-radius: 10px;
+  transform: translateY(-4px);
 }
 </style>

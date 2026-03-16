@@ -15,6 +15,20 @@ const router = createRouter({
             name: "Signup",
             component: signup,
         },
+        {
+            path: "/dashboard",
+            name: "Dashboard",
+            component: () => import("../pages/manager/ManagerDashboard.vue"),
+        },
+        {
+            path: "/requests",
+            name: "ClientRequests",
+            component: () => import("../pages/manager/ClientRequests.vue"),
+        },
+        {
+            path: "/",
+            redirect: "/dashboard",
+        },
     ],
 });
 

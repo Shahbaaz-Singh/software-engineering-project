@@ -1,0 +1,82 @@
+<script setup>
+import { Card, Badge, Button, Avatar } from '../ui';
+import { MoreHorizontal, ArrowUpRight } from 'lucide-vue-next';
+
+const requests = [
+  { 
+    id: 1, 
+    client: 'Acme Corp', 
+    project: 'Logo Redesign', 
+    status: 'pending', 
+    date: '2 hours ago',
+    requester: 'Alice Smith'
+  },
+  { 
+    id: 2, 
+    client: 'Global Tech', 
+    project: 'SEO Optimization', 
+    status: 'reviewing', 
+    date: '5 hours ago',
+    requester: 'Bob Jones'
+  },
+  { 
+    id: 3, 
+    client: 'Loomis Co', 
+    project: 'Social Media Kit', 
+    status: 'urgent', 
+    date: '1 day ago',
+    requester: 'Charlie Brown'
+  },
+  { 
+    id: 4, 
+    client: 'Solaris', 
+    project: 'Mobile App UI', 
+    status: 'pending', 
+    date: '2 days ago',
+    requester: 'Diana Prince'
+  }
+];
+
+const getStatusVariant = (status) => {
+  switch (status) {
+    case 'urgent': return 'danger';
+    case 'reviewing': return 'warning';
+    case 'pending': return 'info';
+    default: return 'default';
+  }
+};
+</script>
+
+<template>
+  <Card noPadding class="">
+    <template #header>
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-[var(--text-main)] transition-colors">Recent Requests</h3>
+        <router-link to="/requests" class="text-xs font-semibold text-[var(--accent-color)] hover:opacity-80 flex items-center gap-1 group transition-colors">
+          View all
+          <ArrowUpRight class="h-3 w-3 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+        </router-link>
+      </div>
+    </template>
+
+    <div class="divide-y divide-[var(--border-color)] transition-colors">
+      <div v-for="req in requests" :key="req.id" class="p-4 flex items-center gap-4 hover:bg-[var(--bg-main)]/50 transition-colors group">
+        <Avatar :name="req.requester" size="sm" />
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-sm font-semibold text-[var(--text-main)] truncate transition-colors">{{ req.project }}</p>
+            <Badge :variant="getStatusVariant(req.status)" class="capitalize">{{ req.status }}</Badge>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-[var(--text-muted)] transition-colors">
+            <span class="font-medium text-[var(--text-main)] transition-colors">{{ req.client }}</span>
+            <span>•</span>
+            <span>{{ req.date }}</span>
+          </div>
+        </div>
+        <button class="p-1 rounded-md text-[var(--text-muted)] opacity-0 group-hover:opacity-100 hover:bg-[var(--bg-main)] hover:text-[var(--text-main)] transition-all border border-transparent hover:border-[var(--border-color)]">
+          <MoreHorizontal class="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  </Card>
+</template>
