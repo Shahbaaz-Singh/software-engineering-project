@@ -1,0 +1,164 @@
+from flask_sqlalchemy import SQLAlchemy
+from datetime import datetime
+
+db = SQLAlchemy()
+
+
+class User(db.Model):
+    __tablename__ = "users"
+
+    user_id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(255), unique=True, nullable=False, index=True)
+    password = db.Column(db.String(255), nullable=False)
+
+    role = db.Column(
+        db.Enum('CEO', 'Manager', 'Employee', 'Client', name="role_enum"),
+        nullable=False
+    )
+
+    is_freelancer = db.Column(db.Boolean, default=False)
+    skills = db.Column(db.Text)
+    phone = db.Column(db.String(20))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    
+    managed_projects = db.relationship(
+        "Project",
+        foreign_keys="Project.manager_id",
+        backref="manager",
+        lazy=True
+    )
+
+    client_projects = db.relationship(
+        "Project",
+        foreign_keys="Project.client_id",
+        backref="client",
+        lazy=True
+    )
+
+    assigned_tasks = db.relationship(
+        "Task",
+        foreign_keys="Task.assigned_to",
+        backref="assignee",
+        lazy=True
+    )
+
+    def __repr__(self):
+        return f"<User {self.name}>"
+
+
+
+class Project(db.Model):
+    __tablename__ = "projects"
+
+    project_id = db.Column(db.Integer, primary_key=True)
+
+    title = db.Column(db.String(255), nullable=False)
+    description = db.Column(db.Text)
+
+    file_path = db.Column(db.String(500))
+    ai_summary = db.Column(db.Text)
+
+    client_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), index=True)
+    manager_id = db.Column(db.Integer, db.ForeignKey("users.user_id"), index=True)
+
+    status = db.Column(
+        db.Enum('Todo', 'InProgress', 'Completed', 'Blocked', name="project_status"),
+        nullable=False,
+        default='Todo'
+    )
+
+    priority = db.Column(
+        db.Enum('Low', 'Medium', 'High', name="priority_enum"),
+        nullable=False,
+        default='Medium'
+    )
+
+    deadline = db.Column(db.Date)
+    budget = db.Column(db.Numeric(10, 2))
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    completed_at = db.Column(db.DateTime)
+
+    tasks = db.relationship("Task", backref="project", lazy=True)
+    comments = db.relationship("Comment", backref="project", lazy=True)
+
+    def __repr__(self):
+        return f"<Project {self.title}>"
+
+
+
+class Task(db.Model):
+    __tablename__ = "tasks"
+
+    task_id = db.Column(db.Integer, primary_key=True)
+
+    project_id = db.Column(
+        db.Integer,
+        db.ForeignKey("projects.project_id"),
+        nullable=False,
+        index=True
+    )
+
+    title = db.Column(db.String(255), nullable=False)
+    description = db.Column(db.Text)
+
+    assigned_to = db.Column(db.Integer, db.ForeignKey("users.user_id"))
+
+    status = db.Column(
+        db.Enum(
+            'Todo',
+            'InProgress',
+            'Blocked',
+            'Review',
+            'Done',
+            name="task_status"
+        ),
+        nullable=False,
+        default='Todo'
+    )
+
+    hours = db.Column(db.Numeric(5, 2))
+    due_date = db.Column(db.Date)
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    comments = db.relationship("Comment", backref="task", lazy=True)
+
+    def __repr__(self):
+        return f"<Task {self.title}>"
+
+
+
+class Comment(db.Model):
+    __tablename__ = "comments"
+
+    comment_id = db.Column(db.Integer, primary_key=True)
+
+    project_id = db.Column(
+        db.Integer,
+        db.ForeignKey("projects.project_id"),
+        nullable=False,
+        index=True
+    )
+
+    task_id = db.Column(
+        db.Integer,
+        db.ForeignKey("tasks.task_id"),
+        nullable=True
+    )
+
+    sender_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.user_id"),
+        nullable=False
+    )
+
+    message = db.Column(db.Text, nullable=False)
+    is_internal = db.Column(db.Boolean, default=False)
+
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<Comment {self.comment_id}>"
