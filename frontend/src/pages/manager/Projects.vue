@@ -12,7 +12,9 @@ import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { StatCard, Button } from '../../components/ui';
 import ProjectCard from '../../components/projects/ProjectCard.vue';
 import ProjectFilters from '../../components/projects/ProjectFilters.vue';
+import CreateProjectModal from '../../components/projects/CreateProjectModal.vue';
 
+const isCreateModalOpen = ref(false);
 const searchQuery = ref('');
 const activeFilter = ref('all');
 
@@ -127,7 +129,7 @@ const filteredProjects = computed(() => {
           <Button variant="outline" class="hidden sm:flex border-2 border-[var(--border-color)] hover:border-[var(--accent-color)] hover:text-[var(--accent-color)] transition-all font-black uppercase text-[10px] tracking-widest px-6 h-12">
             Export Report
           </Button>
-          <Button class="bg-[var(--accent-color)] hover:shadow-2xl hover:shadow-[var(--accent-color)]/40 transition-all font-black uppercase text-[10px] tracking-widest px-8 h-12 relative group overflow-hidden">
+          <Button @click="isCreateModalOpen = true" class="bg-[var(--accent-color)] hover:shadow-2xl hover:shadow-[var(--accent-color)]/40 transition-all font-black uppercase text-[10px] tracking-widest px-8 h-12 relative group overflow-hidden">
             <span class="relative z-10 flex items-center gap-2">
               <Plus class="h-4 w-4" />
               New Project
@@ -136,6 +138,8 @@ const filteredProjects = computed(() => {
           </Button>
         </div>
       </div>
+
+      <CreateProjectModal :isOpen="isCreateModalOpen" @close="isCreateModalOpen = false" />
 
       <!-- Stats Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">

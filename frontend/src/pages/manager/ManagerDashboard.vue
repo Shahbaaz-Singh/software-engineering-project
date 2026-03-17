@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue';
 import { 
   Briefcase, 
   Layers, 
@@ -12,6 +13,9 @@ import { StatCard, Button } from '../../components/ui';
 import RecentRequests from '../../components/dashboard/RecentRequests.vue';
 import ProjectProgress from '../../components/dashboard/ProjectProgress.vue';
 import ActivityFeed from '../../components/dashboard/ActivityFeed.vue';
+import CreateProjectModal from '../../components/projects/CreateProjectModal.vue';
+
+const isCreateModalOpen = ref(false);
 
 const stats = [
   { label: 'Total Projects', value: '42', trend: '+12%', trendType: 'up', icon: Briefcase },
@@ -33,12 +37,14 @@ const stats = [
         <Button variant="outline" class="hidden sm:flex items-center gap-2">
           Generate Report
         </Button>
-        <Button class="flex items-center gap-2">
+        <Button @click="isCreateModalOpen = true" class="flex items-center gap-2">
           <Plus class="h-4 w-4" />
           Create New Project
         </Button>
       </div>
     </div>
+
+    <CreateProjectModal :isOpen="isCreateModalOpen" @close="isCreateModalOpen = false" />
 
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
