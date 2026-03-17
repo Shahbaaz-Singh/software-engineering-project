@@ -41,6 +41,21 @@ const router = createRouter({
             component: () => import("../pages/manager/ProjectDetails.vue"),
         },
         {
+            path: "/team",
+            name: "TeamMembers",
+            component: () => import("../pages/manager/TeamMembers.vue"),
+        },
+        {
+            path: "/freelancers",
+            name: "Freelancers",
+            component: () => import("../pages/manager/Freelancers.vue"),
+        },
+        {
+            path: "/messages",
+            name: "Messages",
+            component: () => import("../pages/manager/Messages.vue"),
+        },
+        {
             path: "/",
             redirect: "/dashboard",
         },
