@@ -5,7 +5,9 @@ import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { Button } from '../../components/ui';
 import RequestCard from '../../components/requests/RequestCard.vue';
 import RequestFilters from '../../components/requests/RequestFilters.vue';
+import CreateRequestModal from '../../components/requests/CreateRequestModal.vue';
 
+const isCreateModalOpen = ref(false);
 const searchQuery = ref('');
 const activeFilter = ref('all');
 
@@ -118,7 +120,7 @@ const filteredRequests = computed(() => {
           <p class="text-[var(--text-muted)] mt-1">Manage and track all incoming project proposals from your clients.</p>
         </div>
         <div class="flex items-center gap-3">
-          <Button class="relative group overflow-hidden bg-[var(--accent-color)] hover:shadow-lg hover:shadow-[var(--accent-color)]/30 transition-all duration-300">
+          <Button @click="isCreateModalOpen = true" class="relative group overflow-hidden bg-[var(--accent-color)] hover:shadow-lg hover:shadow-[var(--accent-color)]/30 transition-all duration-300">
             <span class="relative z-10 flex items-center gap-2">
                Manual Entry
             </span>
@@ -126,6 +128,8 @@ const filteredRequests = computed(() => {
           </Button>
         </div>
       </div>
+
+      <CreateRequestModal :isOpen="isCreateModalOpen" @close="isCreateModalOpen = false" />
 
       <!-- Filters & Search Bar -->
       <RequestFilters 

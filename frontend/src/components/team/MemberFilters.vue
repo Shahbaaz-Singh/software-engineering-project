@@ -23,7 +23,7 @@ const emit = defineEmits(['update:searchQuery', 'update:activeFilter']);
           @input="emit('update:searchQuery', $event.target.value)"
           type="text" 
           :placeholder="`Find a ${title}...`" 
-          class="w-full bg-transparent border-none focus:ring-0 py-5 px-4 text-sm font-bold text-[var(--text-main)] placeholder:text-slate-500"
+          class="w-full bg-transparent border-none outline-none focus:ring-0 py-5 px-4 text-sm font-bold text-[var(--text-main)] placeholder:text-slate-500"
         />
       </div>
     </div>
