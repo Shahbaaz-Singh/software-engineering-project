@@ -1,10 +1,13 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { Search, Bell, Menu, ChevronDown, Sun, Moon } from 'lucide-vue-next';
+import { Search, Bell, Menu, ChevronDown, Sun, Moon, User, LogOut, Settings } from 'lucide-vue-next';
 import Button from '../ui/Button.vue';
 import Avatar from '../ui/Avatar.vue';
+import NotificationPanel from './NotificationPanel.vue';
 
 const isDark = ref(false);
+const isNotificationOpen = ref(false);
+const isProfileOpen = ref(false);
 
 const toggleTheme = () => {
   isDark.value = !isDark.value;
@@ -54,21 +57,89 @@ defineEmits(['open-sidebar']);
         <Moon v-else class="h-5 w-5" />
       </Button>
 
-      <Button variant="ghost" size="icon" class="relative">
-        <Bell class="h-5 w-5 text-[var(--text-muted)]" />
-        <span class="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full border-2 border-[var(--bg-card)]"></span>
-      </Button>
+      <div class="relative">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          class="relative"
+          @click="isNotificationOpen = !isNotificationOpen"
+        >
+          <Bell class="h-5 w-5 text-[var(--text-muted)]" />
+          <span class="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full border-2 border-[var(--bg-card)]"></span>
+        </Button>
+        <NotificationPanel :isOpen="isNotificationOpen" @close="isNotificationOpen = false" />
+      </div>
       
       <div class="h-6 w-px bg-[var(--border-color)] mx-1"></div>
       
-      <button class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-[var(--bg-main)] transition-colors text-left group">
-        <Avatar name="John Doe" size="sm" class="group-hover:ring-2 ring-[var(--accent-color)] ring-offset-2 transition-all" />
-        <div class="hidden sm:block">
-          <p class="text-xs font-semibold text-[var(--text-main)] leading-tight">John Doe</p>
-          <p class="text-[10px] text-[var(--text-muted)]">Agency Owner</p>
+      <!-- User Profile Dropdown -->
+      <div class="relative">
+        <button 
+          @click="isProfileOpen = !isProfileOpen"
+          class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-[var(--bg-main)] transition-all text-left group border border-transparent hover:border-[var(--border-color)]"
+        >
+          <Avatar name="John Doe" size="sm" class="group-hover:ring-2 ring-[var(--accent-color)] ring-offset-1 transition-all" />
+          <div class="hidden sm:block">
+            <p class="text-[11px] font-black text-[var(--text-main)] leading-tight uppercase tracking-tight">John Doe</p>
+            <p class="text-[10px] text-[var(--text-muted)] font-bold">Agency Owner</p>
+          </div>
+          <ChevronDown :class="['h-4 w-4 text-[var(--text-muted)] transition-transform duration-300', isProfileOpen ? 'rotate-180' : '']" />
+        </button>
+
+        <!-- Profile Menu Dropdown -->
+        <div v-if="isProfileOpen" 
+          class="absolute right-0 mt-3 w-64 bg-[var(--bg-card)] rounded-[2rem] shadow-2xl border border-[var(--border-color)] overflow-hidden z-50 animate-in fade-in zoom-in duration-200"
+        >
+          <div class="p-5 border-b border-[var(--border-color)] bg-[var(--bg-main)]/30">
+            <p class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em]">Profile Account</p>
+          </div>
+          
+          <div class="p-2">
+            <router-link 
+              to="/settings" 
+              @click="isProfileOpen = false" 
+              class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-[var(--bg-main)] text-[var(--text-main)] transition-all group"
+            >
+              <div class="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <User class="h-5 w-5" />
+              </div>
+              <div>
+                <p class="text-sm font-bold">View Profile</p>
+                <p class="text-[10px] text-[var(--text-muted)]">Personal Info</p>
+              </div>
+            </router-link>
+
+            <router-link 
+              to="/settings" 
+              @click="isProfileOpen = false" 
+              class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-[var(--bg-main)] text-[var(--text-main)] transition-all group"
+            >
+              <div class="h-10 w-10 rounded-xl bg-slate-50 text-slate-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <Settings class="h-5 w-5" />
+              </div>
+              <div>
+                <p class="text-sm font-bold">Preferences</p>
+                <p class="text-[10px] text-[var(--text-muted)]">System Settings</p>
+              </div>
+            </router-link>
+          </div>
+
+          <div class="p-2 border-t border-[var(--border-color)] bg-[var(--bg-main)]/10">
+            <router-link 
+              to="/login" 
+              class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-red-50 text-red-600 transition-all group"
+            >
+              <div class="h-10 w-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <LogOut class="h-5 w-5" />
+              </div>
+              <div>
+                <p class="text-sm font-bold">Sign Out</p>
+                <p class="text-[10px] text-red-400 font-medium">Clear session</p>
+              </div>
+            </router-link>
+          </div>
         </div>
-        <ChevronDown class="h-4 w-4 text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors" />
-      </button>
+      </div>
     </div>
   </header>
 </template>

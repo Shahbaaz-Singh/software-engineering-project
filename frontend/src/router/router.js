@@ -56,6 +56,21 @@ const router = createRouter({
             component: () => import("../pages/manager/Messages.vue"),
         },
         {
+            path: "/settings",
+            name: "Settings",
+            component: () => import("../pages/manager/Settings.vue"),
+        },
+        {
+            path: "/notifications",
+            name: "Notifications",
+            component: () => import("../pages/manager/Notifications.vue"),
+        },
+        {
+            path: "/notifications/:id",
+            name: "NotificationDetails",
+            component: () => import("../pages/manager/NotificationDetails.vue"),
+        },
+        {
             path: "/",
             redirect: "/dashboard",
         },
