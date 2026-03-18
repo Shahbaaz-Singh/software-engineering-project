@@ -1,8 +1,8 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { Search, Bell, Menu, ChevronDown, Sun, Moon, User, LogOut, Settings, Shield, Briefcase, UserCheck } from 'lucide-vue-next';
+import { Search, Bell, Menu, ChevronDown, Sun, Moon, User, LogOut, Settings } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
-import { authState, setRole } from '../../store/auth';
+import { authState, logout } from '../../store/auth';
 import Button from '../ui/Button.vue';
 import Avatar from '../ui/Avatar.vue';
 import NotificationPanel from './NotificationPanel.vue';
@@ -11,19 +11,10 @@ const router = useRouter();
 const isDark = ref(false);
 const isNotificationOpen = ref(false);
 const isProfileOpen = ref(false);
-const isRoleSwitcherOpen = ref(false);
 
-const changeRole = (newRole) => {
-  setRole(newRole);
-  isRoleSwitcherOpen.value = false;
-  
-  if (newRole === 'manager') {
-    router.push('/dashboard');
-  } else if (newRole === 'client') {
-    router.push('/client/dashboard');
-  } else {
-    router.push('/employee/dashboard');
-  }
+const handleLogout = () => {
+  logout();
+  router.push('/login');
 };
 
 const toggleTheme = () => {
@@ -69,51 +60,6 @@ defineEmits(['open-sidebar']);
 
     <!-- Actions -->
     <div class="flex items-center gap-2 lg:gap-4">
-      <!-- Role Switcher -->
-      <div class="relative hidden sm:block">
-        <button 
-          @click="isRoleSwitcherOpen = !isRoleSwitcherOpen"
-          class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-main)] border border-[var(--border-color)] hover:border-[var(--accent-color)] transition-all group"
-        >
-          <div :class="['h-2 w-2 rounded-full', authState.user.role === 'manager' ? 'bg-indigo-500' : 'bg-[#5DEE92] shadow-[0_0_8px_#5DEE92]']"></div>
-          <span class="text-xs font-bold capitalize text-[var(--text-main)]">{{ authState.user.role }}</span>
-          <ChevronDown class="h-3 w-3 text-[var(--text-muted)]" />
-        </button>
-
-        <div v-if="isRoleSwitcherOpen" 
-          class="absolute left-0 mt-2 w-48 bg-[var(--bg-card)] rounded-2xl shadow-2xl border border-[var(--border-color)] p-2 z-50 animate-in fade-in zoom-in duration-200"
-        >
-          <button 
-            @click="changeRole('manager')"
-            class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[var(--bg-main)] text-sm font-medium transition-all"
-            :class="authState.user.role === 'manager' ? 'text-indigo-600 bg-indigo-50/50' : 'text-[var(--text-main)]'"
-          >
-            <Shield class="h-4 w-4" /> Manager
-          </button>
-          <button 
-            @click="changeRole('employee')"
-            class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[var(--bg-main)] text-sm font-medium transition-all"
-            :class="authState.user.role === 'employee' ? 'text-[#5DEE92]' : 'text-[var(--text-main)]'"
-          >
-            <Briefcase class="h-4 w-4" /> Employee
-          </button>
-          <button 
-            @click="changeRole('freelancer')"
-            class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[var(--bg-main)] text-sm font-medium transition-all"
-            :class="authState.user.role === 'freelancer' ? 'text-[#5DEE92]' : 'text-[var(--text-main)]'"
-          >
-            <UserCheck class="h-4 w-4" /> Freelancer
-          </button>
-          <button 
-            @click="changeRole('client')"
-            class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[var(--bg-main)] text-sm font-medium transition-all"
-            :class="authState.user.role === 'client' ? 'text-[#5DEE92]' : 'text-[var(--text-main)]'"
-          >
-            <Smartphone class="h-4 w-4" /> Client
-          </button>
-        </div>
-      </div>
-
       <Button variant="ghost" size="icon" @click="toggleTheme" class="text-[var(--text-muted)]">
         <Sun v-if="isDark" class="h-5 w-5" />
         <Moon v-else class="h-5 w-5" />
@@ -140,10 +86,10 @@ defineEmits(['open-sidebar']);
           @click="isProfileOpen = !isProfileOpen"
           class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-[var(--bg-main)] transition-all text-left group border border-transparent hover:border-[var(--border-color)]"
         >
-          <Avatar :name="authState.user.name || 'Arjun Sharma'" size="sm" class="group-hover:ring-2 ring-[var(--accent-color)] ring-offset-1 transition-all" />
+          <Avatar :name="authState.user.name" size="sm" class="group-hover:ring-2 ring-[var(--accent-color)] ring-offset-1 transition-all" />
           <div class="hidden sm:block">
-            <p class="text-[11px] font-black text-[var(--text-main)] leading-tight uppercase tracking-tight">{{ authState.user.name || 'Arjun Sharma' }}</p>
-            <p class="text-[10px] text-[var(--text-muted)] font-bold">Agency Owner</p>
+            <p class="text-[11px] font-black text-[var(--text-main)] leading-tight uppercase tracking-tight">{{ authState.user.name }}</p>
+            <p class="text-[10px] text-[var(--text-muted)] font-bold capitalize">{{ authState.user.role }}</p>
           </div>
           <ChevronDown :class="['h-4 w-4 text-[var(--text-muted)] transition-transform duration-300', isProfileOpen ? 'rotate-180' : '']" />
         </button>
@@ -187,18 +133,18 @@ defineEmits(['open-sidebar']);
           </div>
 
           <div class="p-2 border-t border-[var(--border-color)] bg-[var(--bg-main)]/10">
-            <router-link 
-              to="/login" 
-              class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-red-50 text-red-600 transition-all group"
+            <button 
+              @click="handleLogout" 
+              class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-red-50 text-red-600 transition-all group hover:cursor-pointer"
             >
               <div class="h-10 w-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center group-hover:scale-110 transition-transform">
                 <LogOut class="h-5 w-5" />
               </div>
-              <div>
+              <div class="text-left">
                 <p class="text-sm font-bold">Sign Out</p>
                 <p class="text-[10px] text-red-400 font-medium">Clear session</p>
               </div>
-            </router-link>
+            </button>
           </div>
         </div>
       </div>
