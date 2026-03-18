@@ -1,23 +1,33 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { registerUser } from '../store/auth'
 
+const router = useRouter()
 const name = ref('')
 const email = ref('')
 const password = ref('')
 const confirmPassword = ref('')
 const showPassword = ref(false)
 const showConfirmPassword = ref(false)
-const emit = defineEmits(['toggle-signin', 'signup'])
 
 const handleSignup = () => {
   if (password.value !== confirmPassword.value) {
     alert('Passwords do not match')
     return
   }
-  console.log('Signing up with:', name.value, email.value)
-  emit('signup', { name: name.value, email: email.value, password: password.value })
+  
+  // Register the user in dummy storage
+  registerUser({
+    name: name.value,
+    email: email.value,
+    password: password.value
+  })
+  
+  alert('Account created successfully! You can now sign in.')
+  router.push('/login')
 }
-</script>   
+</script>
 
 <template>
   <div class="min-h-screen w-full flex items-center justify-center bg-cover bg-center bg-no-repeat relative px-4" style="background-image: url('/bg.png')">
