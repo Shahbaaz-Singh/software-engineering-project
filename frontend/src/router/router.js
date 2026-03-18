@@ -101,6 +101,37 @@ const router = createRouter({
             name: "EmployeeProfile",
             component: () => import("../pages/employee/Profile.vue"),
         },
+        // Client Routes
+        {
+            path: "/client/dashboard",
+            name: "ClientDashboard",
+            component: () => import("../pages/client/ClientDashboard.vue"),
+        },
+        {
+            path: "/client/projects",
+            name: "ClientProjects",
+            component: () => import("../pages/client/ClientProjects.vue"),
+        },
+        {
+            path: "/client/projects/:id",
+            name: "ClientProjectDetails",
+            component: () => import("../pages/client/ClientProjectDetails.vue"),
+        },
+        {
+            path: "/client/messages",
+            name: "ClientMessages",
+            component: () => import("../pages/client/ClientMessages.vue"),
+        },
+        {
+            path: "/client/request",
+            name: "NewRequest",
+            component: () => import("../pages/client/NewRequest.vue"),
+        },
+        {
+            path: "/client/profile",
+            name: "ClientProfile",
+            component: () => import("../pages/client/ClientProfile.vue"),
+        },
         {
             path: "/",
             redirect: "/dashboard",

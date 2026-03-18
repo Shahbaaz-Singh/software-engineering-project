@@ -29,6 +29,14 @@ const navItems = computed(() => {
       { label: 'Freelancers', icon: UserCircle, to: '/freelancers' },
       { label: 'Messages', icon: MessageSquare, to: '/messages' },
     ];
+  } else if (role === 'client') {
+    return [
+      { label: 'Dashboard', icon: LayoutDashboard, to: '/client/dashboard' },
+      { label: 'My Projects', icon: Briefcase, to: '/client/projects' },
+      { label: 'Messages', icon: MessageSquare, to: '/client/messages' },
+      { label: 'New Request', icon: ClipboardList, to: '/client/request' },
+      { label: 'Profile', icon: User, to: '/client/profile' },
+    ];
   } else {
     // Both Employee and Freelancer
     return [
