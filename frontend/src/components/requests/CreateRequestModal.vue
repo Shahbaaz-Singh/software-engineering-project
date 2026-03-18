@@ -104,7 +104,7 @@ onUnmounted(() => {
                 <input 
                   v-model="form.client"
                   type="text" 
-                  placeholder="e.g. Acme Corp"
+                  placeholder="e.g. Tata Group"
                   class="w-full bg-[var(--bg-main)]/50 border-2 border-[var(--border-color)] rounded-2xl px-5 py-3 text-sm focus:ring-4 focus:ring-[var(--accent-color)]/10 focus:border-[var(--accent-color)] outline-none transition-all placeholder:text-slate-400"
                 />
               </div>
@@ -117,7 +117,7 @@ onUnmounted(() => {
                 <input 
                   v-model="form.requester"
                   type="text" 
-                  placeholder="e.g. Alice Smith"
+                  placeholder="e.g. Aditi Sharma"
                   class="w-full bg-[var(--bg-main)]/50 border-2 border-[var(--border-color)] rounded-2xl px-5 py-3 text-sm focus:ring-4 focus:ring-[var(--accent-color)]/10 focus:border-[var(--accent-color)] outline-none transition-all placeholder:text-slate-400"
                 />
               </div>
@@ -164,11 +164,11 @@ onUnmounted(() => {
                   <DollarSign class="h-3 w-3" /> Budget Range
                 </label>
                 <div class="relative">
-                  <span class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
+                  <span class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">₹</span>
                   <input 
                     v-model="form.budget"
                     type="text" 
-                    placeholder="e.g. 2500"
+                    placeholder="e.g. 50000"
                     class="w-full bg-[var(--bg-main)]/50 border-2 border-[var(--border-color)] rounded-2xl pl-10 pr-5 py-3 text-sm focus:ring-4 focus:ring-[var(--accent-color)]/10 focus:border-[var(--accent-color)] outline-none transition-all placeholder:text-slate-400"
                   />
                 </div>

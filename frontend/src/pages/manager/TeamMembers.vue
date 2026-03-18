@@ -14,8 +14,8 @@ const isModalOpen = ref(false);
 
 const stats = [
   { label: 'Total Squad', value: '14', trend: 'Full-time', trendType: 'neutral', icon: Users },
-  { label: 'Deployed', value: '9', trend: '64%', trendType: 'up', icon: UserCheck },
-  { label: 'Bench Energy', value: '3', trend: 'Ready', trendType: 'neutral', icon: Coffee },
+  { label: 'Working', value: '9', trend: '64%', trendType: 'up', icon: UserCheck },
+  { label: 'Benched', value: '3', trend: 'Ready', trendType: 'neutral', icon: Coffee },
   { label: 'Squad XP', value: 'S+', trend: 'Top Tier', trendType: 'up', icon: Zap },
 ];
 
@@ -27,14 +27,14 @@ const filters = [
 ];
 
 const teamMembers = ref([
-  { id: 1, name: 'Alice Smith', role: 'Lead UI/UX', status: 'Working', projectsCount: 3, xp: 'Elite' },
-  { id: 2, name: 'Bob Jones', role: 'Fullstack Dev', status: 'Free', projectsCount: 0, xp: 'Pro' },
-  { id: 3, name: 'Charlie Brown', role: 'Brand Strategist', status: 'Working', projectsCount: 1, xp: 'Veteran' },
-  { id: 4, name: 'Diana Prince', role: 'Project Manager', status: 'Working', projectsCount: 4, xp: 'Elite' },
-  { id: 5, name: 'Edward Norton', role: 'Backend Architect', status: 'Offline', projectsCount: 2, xp: 'Elite' },
-  { id: 6, name: 'Fiona Gallagher', role: 'QA Engine', status: 'Free', projectsCount: 0, xp: 'Master' },
-  { id: 7, name: 'George Miller', role: 'Product Designer', status: 'Working', projectsCount: 2, xp: 'Pro' },
-  { id: 8, name: 'Hannah Abbott', role: 'Frontend Dev', status: 'Working', projectsCount: 2, xp: 'Pro' },
+  { id: 1, name: 'Aditi Sharma', role: 'Lead UI/UX', status: 'Working', projectsCount: 3, xp: 'Elite' },
+  { id: 2, name: 'Rohan Mehra', role: 'Fullstack Dev', status: 'Free', projectsCount: 0, xp: 'Pro' },
+  { id: 3, name: 'Chaitanya Reddy', role: 'Brand Strategist', status: 'Working', projectsCount: 1, xp: 'Veteran' },
+  { id: 4, name: 'Divya Nair', role: 'Project Manager', status: 'Working', projectsCount: 4, xp: 'Elite' },
+  { id: 5, name: 'Eshan Gupta', role: 'Backend Architect', status: 'Offline', projectsCount: 2, xp: 'Elite' },
+  { id: 6, name: 'Farah Khan', role: 'QA Engine', status: 'Free', projectsCount: 0, xp: 'Master' },
+  { id: 7, name: 'Gautam Singhania', role: 'Product Designer', status: 'Working', projectsCount: 2, xp: 'Pro' },
+  { id: 8, name: 'Ishani Bose', role: 'Frontend Dev', status: 'Working', projectsCount: 2, xp: 'Pro' },
 ]);
 
 const filteredMembers = computed(() => {

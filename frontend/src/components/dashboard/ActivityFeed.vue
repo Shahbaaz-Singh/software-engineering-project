@@ -11,7 +11,7 @@ const activities = [
   { 
     id: 1, 
     type: 'file', 
-    user: 'Sarah Miller', 
+    user: 'Sonal Varma', 
     action: 'uploaded 3 files to', 
     target: 'Brand Redesign', 
     time: '30m ago',
@@ -22,7 +22,7 @@ const activities = [
   { 
     id: 2, 
     type: 'comment', 
-    user: 'Mike Ross', 
+    user: 'Rahul Joshi', 
     action: 'commented on', 
     target: 'SEO Strategy', 
     time: '1h ago',
@@ -33,9 +33,9 @@ const activities = [
   { 
     id: 3, 
     type: 'member', 
-    user: 'James Wilson', 
+    user: 'Arjun Sharma', 
     action: 'added', 
-    target: 'Emily Blunt', 
+    target: 'Priya Patel', 
     time: 'Yesterday',
     icon: UserPlus,
     iconColor: 'text-amber-600',

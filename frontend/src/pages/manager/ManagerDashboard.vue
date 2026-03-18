@@ -31,7 +31,7 @@ const stats = [
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl lg:text-3xl font-bold text-[var(--text-main)] tracking-tight transition-colors">Manager Dashboard</h1>
-        <p class="text-[var(--text-muted)] mt-1 transition-colors">Welcome back, John. Here's what's happening with your agency today.</p>
+        <p class="text-[var(--text-muted)] mt-1 transition-colors">Welcome back, Arjun. Here's what's happening with your agency today.</p>
       </div>
       <div class="flex items-center gap-3">
         <Button variant="outline" class="hidden sm:flex items-center gap-2">

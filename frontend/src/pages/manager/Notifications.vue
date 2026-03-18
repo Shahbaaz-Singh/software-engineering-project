@@ -29,7 +29,7 @@ const notifications = ref([
   {
     id: 1,
     title: 'Milestone Updated',
-    message: 'Mobile App wireframes for "Acme Redesign" have been completed and are ready for review.',
+    message: 'Mobile App wireframes for "Tata Redesign" have been completed and are ready for review.',
     time: '2 mins ago',
     type: 'milestone',
     icon: CheckCircle2,
@@ -39,7 +39,7 @@ const notifications = ref([
   {
     id: 2,
     title: 'New Client Thread',
-    message: 'Sarah Miller from TechStart started a new discussion in "Mobile App API".',
+    message: 'Sonal Varma from Reliance Jio started a new discussion in "Mobile App API".',
     time: '1 hour ago',
     type: 'message',
     icon: MessageSquare,
@@ -49,7 +49,7 @@ const notifications = ref([
   {
     id: 3,
     title: 'Project Finalized',
-    message: 'Brand Identity project for Creative Flow is now live. All documents have been archived.',
+    message: 'Brand Identity project for Infosys is now live. All documents have been archived.',
     time: '5 hours ago',
     type: 'milestone',
     icon: CheckCircle2,
@@ -59,7 +59,7 @@ const notifications = ref([
   {
     id: 4,
     title: 'Urgent: Deadline Alert',
-    message: 'SEO Report for Global Reach is due in less than 24 hours. Please update the status.',
+    message: 'SEO Report for Bharat Petroleum is due in less than 24 hours. Please update the status.',
     time: 'Yesterday',
     type: 'warning',
     icon: Clock,
@@ -69,7 +69,7 @@ const notifications = ref([
   {
     id: 5,
     title: 'Team Update',
-    message: 'David added 2 new members to the "Dash Design" project team.',
+    message: 'Deepak added 2 new members to the "Dash Design" project team.',
     time: '2 days ago',
     type: 'team',
     icon: MessageSquare,

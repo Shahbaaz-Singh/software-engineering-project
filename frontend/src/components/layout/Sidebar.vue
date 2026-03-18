@@ -7,20 +7,39 @@ import {
   UserCircle, 
   MessageSquare, 
   Settings,
+  History,
+  User,
   X 
 } from 'lucide-vue-next';
 import { useRoute } from 'vue-router';
+import { authState } from '../../store/auth';
+import { computed } from 'vue';
 
 const route = useRoute();
 
-const navItems = [
-  { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
-  { label: 'Client Requests', icon: ClipboardList, to: '/requests' },
-  { label: 'Projects', icon: Briefcase, to: '/projects' },
-  { label: 'Team Members', icon: Users, to: '/team' },
-  { label: 'Freelancers', icon: UserCircle, to: '/freelancers' },
-  { label: 'Messages', icon: MessageSquare, to: '/messages' },
-];
+const navItems = computed(() => {
+  const role = authState.user.role;
+  
+  if (role === 'manager') {
+    return [
+      { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
+      { label: 'Client Requests', icon: ClipboardList, to: '/requests' },
+      { label: 'Projects', icon: Briefcase, to: '/projects' },
+      { label: 'Team Members', icon: Users, to: '/team' },
+      { label: 'Freelancers', icon: UserCircle, to: '/freelancers' },
+      { label: 'Messages', icon: MessageSquare, to: '/messages' },
+    ];
+  } else {
+    // Both Employee and Freelancer
+    return [
+      { label: 'Dashboard', icon: LayoutDashboard, to: '/employee/dashboard' },
+      { label: 'My Projects', icon: Briefcase, to: '/employee/projects' },
+      { label: 'Messages', icon: MessageSquare, to: '/employee/messages' },
+      { label: 'History', icon: History, to: '/employee/history' },
+      { label: 'Profile', icon: User, to: '/employee/profile' },
+    ];
+  }
+});
 
 const settingsItems = [
   { label: 'Settings', icon: Settings, to: '/settings' },
@@ -44,8 +63,8 @@ defineEmits(['close']);
       <!-- Logo Header -->
       <div class="flex h-16 items-center justify-between px-6 bg-[var(--bg-card)] border-b border-[var(--border-color)]">
         <div class="flex items-center gap-2">
-          <div class="h-8 w-8 rounded-lg bg-[var(--accent-color)] flex items-center justify-center text-white font-bold">D</div>
-          <span class="text-xl font-bold text-[var(--text-main)] tracking-tight">DigiMark</span>
+          <img src="/logo.jpg" alt="Logo" class="h-10 w-10 object-contain" />
+          <span class="text-xl font-bold text-[var(--text-main)] tracking-tight">CreativeCloud</span>
         </div>
         <button @click="$emit('close')" class="lg:hidden p-1 rounded-md hover:bg-[var(--bg-main)] text-[var(--text-muted)]">
           <X class="h-5 w-5" />
@@ -95,15 +114,14 @@ defineEmits(['close']);
         </div>
       </nav>
 
-      <!-- User Profile (Bottom) -->
       <div class="p-4 border-t border-[var(--border-color)] bg-[var(--bg-card)]/50">
         <div class="flex items-center gap-3 p-2 rounded-lg bg-[var(--bg-main)]/40">
-          <div class="h-9 w-9 rounded-full bg-[var(--bg-card)] flex items-center justify-center text-[var(--text-muted)] font-bold border border-[var(--border-color)]">
-            JD
+          <div class="h-9 w-9 rounded-full bg-[var(--bg-card)] flex items-center justify-center text-[var(--accent-color)] font-bold border border-[var(--border-color)]">
+            {{ authState.user.avatar }}
           </div>
           <div class="flex-1 min-w-0">
-            <p class="text-sm font-semibold text-[var(--text-main)] truncate">John Doe</p>
-            <p class="text-xs text-[var(--text-muted)] truncate">Manager</p>
+            <p class="text-sm font-semibold text-[var(--text-main)] truncate">{{ authState.user.name }}</p>
+            <p class="text-xs text-[var(--text-muted)] truncate capitalize">{{ authState.user.role }}</p>
           </div>
         </div>
       </div>

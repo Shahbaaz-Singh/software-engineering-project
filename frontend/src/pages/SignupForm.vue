@@ -39,7 +39,7 @@ const handleSignup = () => {
         <input 
           v-model="name"
           type="text" 
-          placeholder="John Doe"
+          placeholder="Arjun Sharma"
           class="w-full px-5! py-4! bg-white/5 border border-white/10 rounded-2xl text-white placeholder-gray-500 focus:outline-none focus:border-green-500/50 focus:ring-4 focus:ring-green-500/10 transition-all hover:bg-white/10"
           required
         />
