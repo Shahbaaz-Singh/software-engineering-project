@@ -19,6 +19,8 @@ const changeRole = (newRole) => {
   
   if (newRole === 'manager') {
     router.push('/dashboard');
+  } else if (newRole === 'client') {
+    router.push('/client/dashboard');
   } else {
     router.push('/employee/dashboard');
   }
@@ -102,6 +104,13 @@ defineEmits(['open-sidebar']);
           >
             <UserCheck class="h-4 w-4" /> Freelancer
           </button>
+          <button 
+            @click="changeRole('client')"
+            class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[var(--bg-main)] text-sm font-medium transition-all"
+            :class="authState.user.role === 'client' ? 'text-[#5DEE92]' : 'text-[var(--text-main)]'"
+          >
+            <Smartphone class="h-4 w-4" /> Client
+          </button>
         </div>
       </div>
 
@@ -149,7 +158,7 @@ defineEmits(['open-sidebar']);
           
           <div class="p-2">
             <router-link 
-              to="/settings" 
+              :to="authState.user.role === 'client' ? '/client/profile' : '/settings'" 
               @click="isProfileOpen = false" 
               class="flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-[var(--bg-main)] text-[var(--text-main)] transition-all group"
             >
