@@ -24,18 +24,18 @@ const tabs = [
 ];
 
 const userData = ref({
-  name: 'John Doe',
-  email: 'john@digimark.com',
+  name: 'Arjun Sharma',
+  email: 'arjun@CreativeCloud.ai',
   role: 'Agency Owner',
-  bio: 'Building the next generation of digital experiences.',
-  phone: '+1 (555) 000-0000'
+  bio: 'Building the next generation of digital experiences in India.',
+  phone: '+91 98765 43210'
 });
 
 const agencyData = ref({
-  name: 'DigiMark Agency',
-  website: 'www.digimark.agency',
+  name: 'CreativeCloud Agency',
+  website: 'www.CreativeCloud.ai',
   teamSize: '10-20',
-  timezone: 'PST (Pacific Standard Time)'
+  timezone: 'IST (Indian Standard Time)'
 });
 </script>
 
@@ -78,7 +78,7 @@ const agencyData = ref({
             <div class="flex items-center gap-6 pb-6 border-b border-[var(--border-color)]">
               <div class="relative group">
                 <div class="h-24 w-24 rounded-3xl bg-gradient-to-br from-[var(--accent-color)] to-[var(--accent-color)]/60 flex items-center justify-center text-4xl text-white font-bold shadow-xl">
-                  JD
+                  AS
                 </div>
                 <button class="absolute -bottom-2 -right-2 h-8 w-8 bg-[var(--text-main)] text-white rounded-xl flex items-center justify-center shadow-lg hover:scale-110 transition-transform">
                   <Camera class="h-4 w-4" />

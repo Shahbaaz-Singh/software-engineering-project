@@ -22,33 +22,33 @@ const projects = ref([
   {
     id: 1,
     name: 'E-commerce Redesign',
-    client: 'Acme Corp',
+    client: 'Tata Group',
     lastMessage: 'The new designs look great! Can we start...',
     time: '10:25 AM',
     unread: 2,
-    avatar: 'AC',
+    avatar: 'TG',
     status: 'online',
     category: 'Design'
   },
   {
     id: 2,
     name: 'Mobile App API',
-    client: 'TechStart Inc',
+    client: 'Reliance Jio',
     lastMessage: 'I have updated the documentation...',
     time: 'Yesterday',
     unread: 0,
-    avatar: 'TS',
+    avatar: 'RJ',
     status: 'offline',
     category: 'Development'
   },
   {
     id: 3,
     name: 'Brand Identity',
-    client: 'Creative Flow',
+    client: 'Infosys',
     lastMessage: 'Will the logo be ready by Friday?',
     time: 'Monday',
     unread: 0,
-    avatar: 'CF',
+    avatar: 'IN',
     status: 'online',
     category: 'Branding'
   }
@@ -56,7 +56,7 @@ const projects = ref([
 
 const messages = ref({
   1: [
-    { id: 101, sender: 'client', text: 'Hi John, how is the progress on the e-commerce redesign?', time: '09:00 AM', status: 'read' },
+    { id: 101, sender: 'client', text: 'Hi Arjun, how is the progress on the e-commerce redesign?', time: '09:00 AM', status: 'read' },
     { id: 102, sender: 'me', text: 'Hey! We have finished the initial wireframes and started on the high-fidelity mockups.', time: '09:15 AM', status: 'read' },
     { id: 103, sender: 'client', text: 'That sounds good. Can we see them soon?', time: '09:20 AM', status: 'read' },
     { id: 104, sender: 'me', text: 'Absolutely, I plan to share them in our meeting tomorrow.', time: '09:30 AM', status: 'read' },

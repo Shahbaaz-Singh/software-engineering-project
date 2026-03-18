@@ -37,56 +37,56 @@ const projects = ref([
   { 
     id: 1, 
     name: 'Brand Refresh 2026', 
-    client: 'Acme Corp', 
+    client: 'Tata Group', 
     status: 'In Progress', 
     progress: 75, 
     deadline: 'Mar 25',
-    team: ['Alice', 'Bob', 'Charlie', 'David']
+    team: ['Aditi', 'Rohan', 'Chaitanya', 'Divya']
   },
   { 
     id: 2, 
-    name: 'Alpha SaaS UX Audit', 
-    client: 'Global Tech', 
+    name: 'Jio SaaS UX Audit', 
+    client: 'Reliance Jio', 
     status: 'Reviewing', 
     progress: 40, 
     deadline: 'Apr 12',
-    team: ['Emma', 'Frank']
+    team: ['Eshan', 'Farah']
   },
   { 
     id: 3, 
     name: 'Crypto Web Interface', 
-    client: 'Loomis Co', 
+    client: 'Infosys', 
     status: 'Completed', 
     progress: 100, 
     deadline: 'Mar 15',
-    team: ['George', 'Hannah', 'Ian']
+    team: ['Gautam', 'Ishani', 'Karan']
   },
   { 
     id: 4, 
-    name: 'Solaris Mobile App', 
-    client: 'Solaris Inc', 
+    name: 'Wipro Mobile App', 
+    client: 'Wipro', 
     status: 'In Progress', 
     progress: 15, 
     deadline: 'May 30',
-    team: ['Jack', 'Kelly', 'Liam', 'Mona']
+    team: ['Latika', 'Mehul', 'Nikhil', 'Ojas']
   },
   { 
     id: 5, 
-    name: 'Nebula Dashboard', 
-    client: 'Nebula', 
+    name: 'HCL Dashboard', 
+    client: 'HCL Tech', 
     status: 'On Hold', 
     progress: 60, 
     deadline: 'Jun 10',
-    team: ['Noah', 'Olivia']
+    team: ['Pranav', 'Riya']
   },
   { 
     id: 6, 
-    name: 'Quantum Portal', 
-    client: 'Quantum Labs', 
+    name: 'Mahindra Portal', 
+    client: 'Mahindra', 
     status: 'In Progress', 
     progress: 88, 
     deadline: 'Mar 20',
-    team: ['Peter', 'Quinn', 'Rose']
+    team: ['Sameer', 'Tanvi', 'Uday']
   }
 ]);
 

@@ -27,18 +27,18 @@ const notification = ref({
   status: 'Unread',
   time: '2 mins ago',
   date: 'March 17, 2026',
-  message: 'The "Final Wireframes" milestone for the Acme E-commerce Redesign project has been marked as complete by David Smith.',
+  message: 'The "Final Wireframes" milestone for the Tata E-commerce Redesign project has been marked as complete by Dinesh Kumar.',
   fullDescription: 'This milestone covers the completion of all high-fidelity wireframes, including the checkout flow, user dashboard, and product listing pages. The client has been notified and a review session is scheduled for tomorrow.',
   project: {
     id: 1,
-    name: 'Acme E-commerce Redesign',
-    client: 'Acme Corp',
-    manager: 'John Doe'
+    name: 'Tata E-commerce Redesign',
+    client: 'Tata Group',
+    manager: 'Arjun Sharma'
   },
   actor: {
-    name: 'David Smith',
+    name: 'Dinesh Kumar',
     role: 'Lead Designer',
-    avatar: 'DS'
+    avatar: 'DK'
   },
   link: '/projects/1'
 });

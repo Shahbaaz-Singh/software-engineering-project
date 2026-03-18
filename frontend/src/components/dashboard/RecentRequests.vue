@@ -5,35 +5,35 @@ import { MoreHorizontal, ArrowUpRight } from 'lucide-vue-next';
 const requests = [
   { 
     id: 1, 
-    client: 'Acme Corp', 
+    client: 'Tata Group', 
     project: 'Logo Redesign', 
     status: 'pending', 
     date: '2 hours ago',
-    requester: 'Alice Smith'
+    requester: 'Aditi Sharma'
   },
   { 
     id: 2, 
-    client: 'Global Tech', 
+    client: 'Reliance Industries', 
     project: 'SEO Optimization', 
     status: 'reviewing', 
     date: '5 hours ago',
-    requester: 'Bob Jones'
+    requester: 'Rohan Mehra'
   },
   { 
     id: 3, 
-    client: 'Loomis Co', 
+    client: 'Infosys', 
     project: 'Social Media Kit', 
     status: 'urgent', 
     date: '1 day ago',
-    requester: 'Charlie Brown'
+    requester: 'Chaitanya Reddy'
   },
   { 
     id: 4, 
-    client: 'Solaris', 
+    client: 'Wipro', 
     project: 'Mobile App UI', 
     status: 'pending', 
     date: '2 days ago',
-    requester: 'Diana Prince'
+    requester: 'Divya Nair'
   }
 ];
 

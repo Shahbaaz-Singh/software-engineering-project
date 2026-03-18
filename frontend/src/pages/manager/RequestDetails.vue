@@ -26,16 +26,16 @@ const requestId = route.params.id;
 const request = ref({
   id: requestId,
   project: 'Logo Redesign & Branding',
-  client: 'Acme Corp',
-  requester: 'Alice Smith',
-  budget: '$1,200',
+  client: 'Tata Group',
+  requester: 'Aditi Sharma',
+  budget: '₹95,000',
   date: '2 hours ago',
   priority: 'High',
   company: {
-    name: 'Acme Corp',
-    industry: 'Technology',
-    website: 'www.acmecorp.tech',
-    description: 'A leading provider of innovative hardware solutions for various sectors.'
+    name: 'Tata Group',
+    industry: 'Conglomerate',
+    website: 'www.tata.com',
+    description: 'A leading global conglomerate with a focus on several industrial sectors.'
   },
   aiSummary: "The client is looking for a complete visual overhaul of their brand. The primary focus is on the logo, which needs to be 'modern and minimalist' while still being recognizable. They also require a secondary brand kit for social media and internal presentations. The deadline is tight, but the scope is well-defined.",
   milestones: [
@@ -44,7 +44,7 @@ const request = ref({
     { title: 'Brand Kit Development', description: 'Create typography, color palette, and social media templates.', status: 'upcoming' },
     { title: 'Final Handover', description: 'Deliver all assets in required formats with brand guidelines.', status: 'upcoming' }
   ],
-  rawRequest: "Hey experts! We're Acme Corp and we're looking for a fresh logo. Our current one looks 2010 and we need something more 'now'. Think GenZ vibes but still professional. We also need some social media templates so we don't look boring on LinkedIn. Budget is around $1.2k and we need this done ASAP. Looking forward to see what you guys come up with!"
+  rawRequest: "Hey experts! We're Tata Group and we're looking for a fresh logo. Our current one looks 2010 and we need something more 'now'. Think GenZ vibes but still professional. We also need some social media templates so we don't look boring on LinkedIn. Budget is around ₹95k and we need this done ASAP. Looking forward to see what you guys come up with!"
 });
 
 const editMilestone = (index) => {

@@ -26,16 +26,16 @@ const projectId = route.params.id;
 const project = ref({
   id: projectId,
   name: 'Brand Refresh 2026',
-  client: 'Acme Corp',
+  client: 'Tata Group',
   status: 'In Progress',
   progress: 75,
   deadline: 'Mar 25, 2026',
   startedDate: 'Feb 10, 2026',
   team: [
-    { name: 'Alice Smith', role: 'Lead Designer', avatar: 'AS' },
-    { name: 'Bob Jones', role: 'UX Researcher', avatar: 'BJ' },
-    { name: 'Charlie Brown', role: 'Illustrator', avatar: 'CB' },
-    { name: 'Diana Prince', role: 'Branding Strategist', avatar: 'DP' }
+    { name: 'Aditi Sharma', role: 'Lead Designer', avatar: 'AS' },
+    { name: 'Rohan Mehra', role: 'UX Researcher', avatar: 'RM' },
+    { name: 'Chaitanya Reddy', role: 'Illustrator', avatar: 'CR' },
+    { name: 'Divya Nair', role: 'Branding Strategist', avatar: 'DN' }
   ],
   milestones: [
     { title: 'Brand Discovery', status: 'completed', date: 'Feb 15' },
@@ -45,9 +45,9 @@ const project = ref({
     { title: 'Final Handover', status: 'upcoming', date: 'Mar 25' }
   ],
   recentActivity: [
-    { user: 'Alice', action: 'uploaded new logo concepts', time: '2h ago' },
-    { user: 'Bob', action: 'completed UX Audit report', time: '5h ago' },
-    { user: 'Charlie', action: 'commented on the color palette', time: '1d ago' }
+    { user: 'Aditi', action: 'uploaded new logo concepts', time: '2h ago' },
+    { user: 'Rohan', action: 'completed UX Audit report', time: '5h ago' },
+    { user: 'Chaitanya', action: 'commented on the color palette', time: '1d ago' }
   ]
 });
 

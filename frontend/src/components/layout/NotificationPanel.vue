@@ -20,7 +20,7 @@ const notifications = ref([
   {
     id: 1,
     title: 'Milestone Updated',
-    message: 'Mobile App wireframes have been completed.',
+    message: 'Mobile App wireframes have been completed for Tata.',
     time: '2 mins ago',
     type: 'success',
     icon: CheckCircle2,
@@ -29,7 +29,7 @@ const notifications = ref([
   {
     id: 2,
     title: 'New Client Request',
-    message: 'Sarah Miller from TechStart sent a new query.',
+    message: 'Sonal Varma from Reliance Jio sent a new query.',
     time: '1 hour ago',
     type: 'message',
     icon: MessageSquare,
@@ -38,7 +38,7 @@ const notifications = ref([
   {
     id: 3,
     title: 'Project Completed',
-    message: 'Brand Identity project for Creative Flow is now live.',
+    message: 'Brand Identity project for Infosys is now live.',
     time: '5 hours ago',
     type: 'success',
     icon: CheckCircle2,
@@ -47,7 +47,7 @@ const notifications = ref([
   {
     id: 4,
     title: 'Deadline Approaching',
-    message: 'SEO Report for Global Reach is due in 24 hours.',
+    message: 'SEO Report for Bharat Petroleum is due in 24 hours.',
     time: 'Yesterday',
     type: 'warning',
     icon: Clock,

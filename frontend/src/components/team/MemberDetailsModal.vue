@@ -55,7 +55,7 @@ const emit = defineEmits(['close']);
             </div>
             <div class="flex items-center gap-3 text-[var(--text-muted)] group">
               <MapPin class="h-4 w-4 group-hover:text-[var(--accent-color)] transition-colors" />
-              <span class="text-xs font-bold">San Francisco, CA</span>
+              <span class="text-xs font-bold">Bangalore, India</span>
             </div>
           </div>
 

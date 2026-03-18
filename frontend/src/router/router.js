@@ -70,6 +70,37 @@ const router = createRouter({
             name: "NotificationDetails",
             component: () => import("../pages/manager/NotificationDetails.vue"),
         },
+        // Employee & Freelancer Routes
+        {
+            path: "/employee/dashboard",
+            name: "EmployeeDashboard",
+            component: () => import("../pages/employee/Dashboard.vue"),
+        },
+        {
+            path: "/employee/projects",
+            name: "EmployeeProjects",
+            component: () => import("../pages/employee/ProjectList.vue"),
+        },
+        {
+            path: "/employee/projects/:id",
+            name: "EmployeeProjectDetails",
+            component: () => import("../pages/employee/ProjectDetails.vue"),
+        },
+        {
+            path: "/employee/messages",
+            name: "EmployeeMessages",
+            component: () => import("../pages/employee/Messages.vue"),
+        },
+        {
+            path: "/employee/history",
+            name: "EmployeeHistory",
+            component: () => import("../pages/employee/History.vue"),
+        },
+        {
+            path: "/employee/profile",
+            name: "EmployeeProfile",
+            component: () => import("../pages/employee/Profile.vue"),
+        },
         {
             path: "/",
             redirect: "/dashboard",
