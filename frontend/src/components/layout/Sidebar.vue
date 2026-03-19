@@ -9,7 +9,8 @@ import {
   Settings,
   History,
   User,
-  X 
+  X,
+  TrendingUp 
 } from 'lucide-vue-next';
 import { useRoute } from 'vue-router';
 import { authState } from '../../store/auth';
@@ -28,6 +29,13 @@ const navItems = computed(() => {
       { label: 'Team Members', icon: Users, to: '/team' },
       { label: 'Freelancers', icon: UserCircle, to: '/freelancers' },
       { label: 'Messages', icon: MessageSquare, to: '/messages' },
+    ];
+  } else if (role === 'ceo') {
+    return [
+      { label: 'Dashboard', icon: LayoutDashboard, to: '/ceo/dashboard' },
+      { label: 'Projects', icon: Briefcase, to: '/projects' }, // CEO can view projects
+      { label: 'Team', icon: Users, to: '/team' }, // CEO can view team
+      { label: 'Freelancers', icon: UserCircle, to: '/freelancers' }, // CEO can view freelancers
     ];
   } else if (role === 'client') {
     return [

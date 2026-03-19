@@ -155,11 +155,19 @@ const routes = [
     component: () => import("../pages/client/ClientProfile.vue"),
     meta: { requiresAuth: true, role: 'client' }
   },
+  // CEO Routes
+  {
+    path: "/ceo/dashboard",
+    name: "CEODashboard",
+    component: () => import("../pages/ceo/CEODashboard.vue"),
+    meta: { requiresAuth: true, role: 'ceo' }
+  },
   {
     path: "/",
     redirect: (to) => {
       if (!authState.isLoggedIn) return "/login";
       if (authState.user.role === 'manager') return "/dashboard";
+      if (authState.user.role === 'ceo') return "/ceo/dashboard";
       if (authState.user.role === 'employee' || authState.user.role === 'freelancer') return "/employee/dashboard";
       if (authState.user.role === 'client') return "/client/dashboard";
       return "/login";
@@ -177,6 +185,7 @@ router.beforeEach((to, from, next) => {
     next({ name: "Login" });
   } else if (to.name === "Login" && authState.isLoggedIn) {
     if (authState.user.role === 'manager') next({ name: "Dashboard" });
+    else if (authState.user.role === 'ceo') next({ name: "CEODashboard" });
     else if (authState.user.role === 'employee' || authState.user.role === 'freelancer') next({ name: "EmployeeDashboard" });
     else if (authState.user.role === 'client') next({ name: "ClientDashboard" });
     else next();
