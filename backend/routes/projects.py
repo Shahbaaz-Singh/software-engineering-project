@@ -1,0 +1,196 @@
+from flask import Blueprint, request, jsonify
+from models import db, Project, Task, Comment
+from routes.auth import token_required
+from datetime import datetime, date
+
+projects_bp = Blueprint("projects", __name__, url_prefix="/api/projects")
+
+
+def serialize_project(p):
+    return {
+        "project_id": p.project_id,
+        "title": p.title,
+        "description": p.description,
+        "status": p.status,
+        "priority": p.priority,
+        "deadline": p.deadline.isoformat() if p.deadline else None,
+        "budget": float(p.budget) if p.budget else None,
+        "ai_summary": p.ai_summary,
+        "file_path": p.file_path,
+        "created_at": p.created_at.isoformat(),
+        "completed_at": p.completed_at.isoformat() if p.completed_at else None,
+        "client": {
+            "user_id": p.client.user_id,
+            "name": p.client.name,
+            "email": p.client.email
+        } if p.client else None,
+        "manager": {
+            "user_id": p.manager.user_id,
+            "name": p.manager.name,
+            "email": p.manager.email
+        } if p.manager else None,
+        "task_count": len(p.tasks)
+    }
+
+
+# ── GET /api/projects/ ────────────────────────────────────────────────────────
+
+@projects_bp.route("/", methods=["GET"])
+@token_required
+def get_projects(current_user):
+    query = Project.query
+
+    # Employees only see projects where they have assigned tasks
+    if current_user.role == "Employee":
+        assigned_project_ids = [t.project_id for t in current_user.assigned_tasks]
+        query = query.filter(Project.project_id.in_(assigned_project_ids))
+
+    # Optional filters
+    if request.args.get("status"):
+        query = query.filter_by(status=request.args.get("status"))
+    if request.args.get("priority"):
+        query = query.filter_by(priority=request.args.get("priority"))
+    if request.args.get("manager_id"):
+        query = query.filter_by(manager_id=int(request.args.get("manager_id")))
+
+    projects = query.order_by(Project.created_at.desc()).all()
+    return jsonify([serialize_project(p) for p in projects]), 200
+
+
+# ── GET /api/projects/stats/overview ─────────────────────────────────────────
+
+@projects_bp.route("/stats/overview", methods=["GET"])
+@token_required
+def get_stats(current_user):
+    return jsonify({
+        "total": Project.query.count(),
+        "todo": Project.query.filter_by(status="Todo").count(),
+        "in_progress": Project.query.filter_by(status="InProgress").count(),
+        "completed": Project.query.filter_by(status="Completed").count(),
+        "blocked": Project.query.filter_by(status="Blocked").count(),
+    }), 200
+
+
+# ── GET /api/projects/<id> ────────────────────────────────────────────────────
+
+@projects_bp.route("/<int:project_id>", methods=["GET"])
+@token_required
+def get_project(current_user, project_id):
+    p = Project.query.get_or_404(project_id)
+    return jsonify(serialize_project(p)), 200
+
+
+# ── POST /api/projects/ ───────────────────────────────────────────────────────
+
+@projects_bp.route("/", methods=["POST"])
+@token_required
+def create_project(current_user):
+    if current_user.role not in ["CEO", "Manager"]:
+        return jsonify({"error": "Only CEO or Manager can create projects"}), 403
+
+    data = request.get_json()
+    if not data.get("title"):
+        return jsonify({"error": "title is required"}), 400
+
+    project = Project(
+        title=data["title"],
+        description=data.get("description"),
+        status=data.get("status", "Todo"),
+        priority=data.get("priority", "Medium"),
+        deadline=date.fromisoformat(data["deadline"]) if data.get("deadline") else None,
+        budget=data.get("budget"),
+        client_id=data.get("client_id"),
+        manager_id=data.get("manager_id", current_user.user_id)
+    )
+    db.session.add(project)
+    db.session.commit()
+    return jsonify(serialize_project(project)), 201
+
+
+# ── PUT /api/projects/<id> ────────────────────────────────────────────────────
+
+@projects_bp.route("/<int:project_id>", methods=["PUT"])
+@token_required
+def update_project(current_user, project_id):
+    if current_user.role not in ["CEO", "Manager"]:
+        return jsonify({"error": "Only CEO or Manager can update projects"}), 403
+
+    p = Project.query.get_or_404(project_id)
+    data = request.get_json()
+
+    if "title" in data:       p.title = data["title"]
+    if "description" in data: p.description = data["description"]
+    if "priority" in data:    p.priority = data["priority"]
+    if "budget" in data:      p.budget = data["budget"]
+    if "manager_id" in data:  p.manager_id = data["manager_id"]
+    if "client_id" in data:   p.client_id = data["client_id"]
+    if "ai_summary" in data:  p.ai_summary = data["ai_summary"]
+    if "deadline" in data:
+        p.deadline = date.fromisoformat(data["deadline"]) if data["deadline"] else None
+    if "status" in data:
+        p.status = data["status"]
+        if data["status"] == "Completed" and not p.completed_at:
+            p.completed_at = datetime.utcnow()
+
+    db.session.commit()
+    return jsonify(serialize_project(p)), 200
+
+
+# ── DELETE /api/projects/<id> ─────────────────────────────────────────────────
+
+@projects_bp.route("/<int:project_id>", methods=["DELETE"])
+@token_required
+def delete_project(current_user, project_id):
+    if current_user.role not in ["CEO", "Manager"]:
+        return jsonify({"error": "Only CEO or Manager can delete projects"}), 403
+
+    p = Project.query.get_or_404(project_id)
+    db.session.delete(p)
+    db.session.commit()
+    return jsonify({"message": "Project deleted"}), 200
+
+
+# ── GET /api/projects/<id>/tasks ──────────────────────────────────────────────
+
+@projects_bp.route("/<int:project_id>/tasks", methods=["GET"])
+@token_required
+def get_project_tasks(current_user, project_id):
+    Project.query.get_or_404(project_id)
+    tasks = Task.query.filter_by(project_id=project_id).order_by(Task.created_at.desc()).all()
+    return jsonify([{
+        "task_id": t.task_id,
+        "title": t.title,
+        "description": t.description,
+        "status": t.status,
+        "hours": float(t.hours) if t.hours else None,
+        "due_date": t.due_date.isoformat() if t.due_date else None,
+        "created_at": t.created_at.isoformat(),
+        "assignee": {
+            "user_id": t.assignee.user_id,
+            "name": t.assignee.name
+        } if t.assignee else None
+    } for t in tasks]), 200
+
+
+# ── GET /api/projects/<id>/comments ──────────────────────────────────────────
+
+@projects_bp.route("/<int:project_id>/comments", methods=["GET"])
+@token_required
+def get_project_comments(current_user, project_id):
+    Project.query.get_or_404(project_id)
+    comments = Comment.query.filter_by(project_id=project_id).order_by(Comment.created_at.asc()).all()
+
+    if current_user.role == "Client":
+        comments = [c for c in comments if not c.is_internal]
+
+    return jsonify([{
+        "comment_id": c.comment_id,
+        "message": c.message,
+        "is_internal": c.is_internal,
+        "task_id": c.task_id,
+        "created_at": c.created_at.isoformat(),
+        "sender": {
+            "user_id": c.sender_id,
+            "name": c.sender.name if c.sender else "Unknown"
+        }
+    } for c in comments]), 200
