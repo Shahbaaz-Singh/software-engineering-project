@@ -22,6 +22,12 @@ export const dummyUsers = {
     role: 'client',
     email: 'client@creativecloud.ai',
     avatar: 'PS'
+  },
+  ceo: {
+    name: 'Vikram Malhotra',
+    role: 'ceo',
+    email: 'ceo@creativecloud.ai',
+    avatar: 'VM'
   }
 };
 
