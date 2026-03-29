@@ -33,7 +33,11 @@ def create_comment(current_user):
     if not data.get("project_id"):
         return jsonify({"error": "project_id is required"}), 400
 
-    Project.query.get_or_404(data["project_id"])
+    project = Project.query.get_or_404(data["project_id"])
+    
+    # Security check: Clients can only comment on their own projects
+    if current_user.role == "Client" and project.client_id != current_user.user_id:
+        return jsonify({"error": "You can only comment on your own projects"}), 403
 
     task_id = data.get("task_id")
     if task_id:

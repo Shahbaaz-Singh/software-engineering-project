@@ -44,6 +44,10 @@ def get_projects(current_user):
     if current_user.role == "Employee":
         assigned_project_ids = [t.project_id for t in current_user.assigned_tasks]
         query = query.filter(Project.project_id.in_(assigned_project_ids))
+    
+    # Clients only see their own projects (SECURITY FIX)
+    elif current_user.role == "Client":
+        query = query.filter_by(client_id=current_user.user_id)
 
     # Optional filters
     if request.args.get("status"):
@@ -77,6 +81,11 @@ def get_stats(current_user):
 @token_required
 def get_project(current_user, project_id):
     p = Project.query.get_or_404(project_id)
+    
+    # Security check: Clients can only view their own projects
+    if current_user.role == "Client" and p.client_id != current_user.user_id:
+        return jsonify({"error": "You can only view your own projects"}), 403
+    
     return jsonify(serialize_project(p)), 200
 
 
@@ -155,7 +164,12 @@ def delete_project(current_user, project_id):
 @projects_bp.route("/<int:project_id>/tasks", methods=["GET"])
 @token_required
 def get_project_tasks(current_user, project_id):
-    Project.query.get_or_404(project_id)
+    project = Project.query.get_or_404(project_id)
+    
+    # Security check: Clients can only view tasks from their own projects
+    if current_user.role == "Client" and project.client_id != current_user.user_id:
+        return jsonify({"error": "You can only view tasks from your own projects"}), 403
+    
     tasks = Task.query.filter_by(project_id=project_id).order_by(Task.created_at.desc()).all()
     return jsonify([{
         "task_id": t.task_id,
@@ -177,7 +191,12 @@ def get_project_tasks(current_user, project_id):
 @projects_bp.route("/<int:project_id>/comments", methods=["GET"])
 @token_required
 def get_project_comments(current_user, project_id):
-    Project.query.get_or_404(project_id)
+    project = Project.query.get_or_404(project_id)
+    
+    # Security check: Clients can only view comments from their own projects
+    if current_user.role == "Client" and project.client_id != current_user.user_id:
+        return jsonify({"error": "You can only view comments from your own projects"}), 403
+    
     comments = Comment.query.filter_by(project_id=project_id).order_by(Comment.created_at.asc()).all()
 
     if current_user.role == "Client":
