@@ -3,10 +3,21 @@ from models import db, Project, Task, Comment, User
 from routes.auth import token_required
 from datetime import datetime, date
 import os
-import google.genai as genai
+try:
+    import google.generativeai as genai
+except ImportError:
+    genai = None
 from werkzeug.utils import secure_filename
-import PyPDF2
-from docx import Document
+try:
+    import PyPDF2
+except ImportError:
+    None
+
+try:
+    from docx import Document
+except ImportError:
+    None
+
 
 client_bp = Blueprint("clients", __name__, url_prefix="/api/clients")
 
