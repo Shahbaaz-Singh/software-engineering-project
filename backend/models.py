@@ -158,6 +158,13 @@ class Comment(db.Model):
     message = db.Column(db.Text, nullable=False)
     is_internal = db.Column(db.Boolean, default=False)
 
+    sender = db.relationship( #some change here
+        "User",
+        foreign_keys=[sender_id],
+        backref="sent_comments",
+        lazy=True
+    )
+
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):
