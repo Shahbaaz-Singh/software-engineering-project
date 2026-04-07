@@ -1,5 +1,6 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { getCommentsByProject, sendProjectComment } from "../../services/employeeService";
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import ChatBox from '../../components/chat/ChatBox.vue';
 import Card from '../../components/ui/Card.vue';
@@ -23,19 +24,41 @@ const filteredConversations = computed(() => {
   return conversations.value;
 });
 
-const mockMessages = [
-  { id: 1, sender: 'Arjun Sharma', content: 'Hey, did you check the latest feedback?', time: '09:00 AM' },
-  { id: 2, sender: authState.user.name, content: 'Yes, looking into it now.', time: '09:15 AM' },
-  { id: 3, sender: 'Arjun Sharma', content: 'Great, thanks!', time: '09:20 AM' },
-];
+// ✅ REAL messages (API)
+const messages = ref([]);
 
-const handleSendMessage = (content) => {
-  mockMessages.push({
-    id: mockMessages.length + 1,
-    sender: authState.user.name,
-    content: content,
-    time: 'Just now'
-  });
+// ✅ FETCH messages
+onMounted(async () => {
+  try {
+    const data = await getCommentsByProject(1);
+
+    messages.value = data.map(c => ({
+      id: c.comment_id,
+      sender: c.user_name || "User",
+      message: c.message || ""
+    }));
+
+    console.log("MESSAGES:", messages.value);
+
+  } catch (err) {
+    console.error(err);
+  }
+});
+
+// ✅ SEND message (API)
+const handleSendMessage = async (content) => {
+  try {
+    await sendProjectComment(1, content);
+
+    messages.value.push({
+      id: Date.now(),
+      sender: authState.user.name,
+      message: content
+    });
+
+  } catch (err) {
+    console.error(err);
+  }
 };
 </script>
 
@@ -54,7 +77,7 @@ const handleSendMessage = (content) => {
       </div>
 
       <div class="flex-1 flex gap-8 min-h-0">
-        <!-- Sidebar: Contacts/Chats -->
+        <!-- Sidebar -->
         <div class="w-80 flex flex-col gap-4">
           <div class="relative group">
             <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)] group-focus-within:text-[var(--accent-color)]" />
@@ -94,12 +117,12 @@ const handleSendMessage = (content) => {
           </div>
         </div>
 
-        <!-- Main: Chat Window -->
+        <!-- Chat -->
         <div class="flex-1 flex flex-col min-w-0">
           <ChatBox 
-            v-if="selectedChat"
+            v-if="selectedChat && messages.length"
             :channel-name="filteredConversations.find(c => c.id === selectedChat)?.name" 
-            :messages="mockMessages"
+            :messages="messages"
             @send="handleSendMessage"
             class="h-full flex-1"
           />
