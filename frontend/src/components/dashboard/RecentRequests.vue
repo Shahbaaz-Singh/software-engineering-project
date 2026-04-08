@@ -2,48 +2,19 @@
 import { Card, Badge, Button, Avatar } from '../ui';
 import { MoreHorizontal, ArrowUpRight } from 'lucide-vue-next';
 
-const requests = [
-  { 
-    id: 1, 
-    client: 'Tata Group', 
-    project: 'Logo Redesign', 
-    status: 'pending', 
-    date: '2 hours ago',
-    requester: 'Aditi Sharma'
-  },
-  { 
-    id: 2, 
-    client: 'Reliance Industries', 
-    project: 'SEO Optimization', 
-    status: 'reviewing', 
-    date: '5 hours ago',
-    requester: 'Rohan Mehra'
-  },
-  { 
-    id: 3, 
-    client: 'Infosys', 
-    project: 'Social Media Kit', 
-    status: 'urgent', 
-    date: '1 day ago',
-    requester: 'Chaitanya Reddy'
-  },
-  { 
-    id: 4, 
-    client: 'Wipro', 
-    project: 'Mobile App UI', 
-    status: 'pending', 
-    date: '2 days ago',
-    requester: 'Divya Nair'
+const props = defineProps({
+  requests: {
+    type: Array,
+    required: true
   }
-];
+});
 
 const getStatusVariant = (status) => {
-  switch (status) {
-    case 'urgent': return 'danger';
-    case 'reviewing': return 'warning';
-    case 'pending': return 'info';
-    default: return 'default';
-  }
+  const s = status.toLowerCase();
+  if (s === 'urgent' || s === 'blocked') return 'danger';
+  if (s === 'reviewing' || s === 'todo') return 'warning';
+  if (s === 'pending' || s === 'inprogress') return 'info';
+  return 'default';
 };
 </script>
 
@@ -66,16 +37,16 @@ const getStatusVariant = (status) => {
         :to="`/requests/${req.id}`"
         class="p-4 flex items-center gap-4 hover:bg-[var(--bg-main)]/50 transition-colors group cursor-pointer"
       >
-        <Avatar :name="req.requester" size="sm" />
+        <Avatar :name="req.client" size="sm" />
         <div class="flex-1 min-w-0">
           <div class="flex items-center justify-between mb-1">
-            <p class="text-sm font-semibold text-[var(--text-main)] truncate transition-colors">{{ req.project }}</p>
+            <p class="text-sm font-semibold text-[var(--text-main)] truncate transition-colors">{{ req.title }}</p>
             <Badge :variant="getStatusVariant(req.status)" class="capitalize">{{ req.status }}</Badge>
           </div>
           <div class="flex items-center gap-2 text-xs text-[var(--text-muted)] transition-colors">
             <span class="font-medium text-[var(--text-main)] transition-colors">{{ req.client }}</span>
             <span>•</span>
-            <span>{{ req.date }}</span>
+            <span>{{ req.created_at }}</span>
           </div>
         </div>
         <button @click.prevent class="p-1 rounded-md text-[var(--text-muted)] opacity-0 group-hover:opacity-100 hover:bg-[var(--bg-main)] hover:text-[var(--text-main)] transition-all border border-transparent hover:border-[var(--border-color)]">

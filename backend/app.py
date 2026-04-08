@@ -16,6 +16,9 @@ from routes.tasks import tasks_bp
 from routes.users import users_bp
 from routes.comments import comments_bp
 from routes.clients import client_bp
+from routes.ceo import ceo_bp
+from routes.manager import manager_bp
+from routes.search import search_bp
 
 app.register_blueprint(auth_bp)
 app.register_blueprint(projects_bp)
@@ -23,6 +26,11 @@ app.register_blueprint(tasks_bp)
 app.register_blueprint(users_bp)
 app.register_blueprint(comments_bp)
 app.register_blueprint(client_bp)
+app.register_blueprint(ceo_bp)
+app.register_blueprint(manager_bp)
+app.register_blueprint(search_bp)
+
+from models import User, Project, Task, Comment
 
 with app.app_context():
     db.create_all()

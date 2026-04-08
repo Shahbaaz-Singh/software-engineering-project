@@ -56,6 +56,8 @@ def get_projects(current_user):
         query = query.filter_by(priority=request.args.get("priority"))
     if request.args.get("manager_id"):
         query = query.filter_by(manager_id=int(request.args.get("manager_id")))
+    if request.args.get("unassigned") == "true":
+        query = query.filter(Project.manager_id == None)
 
     projects = query.order_by(Project.created_at.desc()).all()
     return jsonify([serialize_project(p) for p in projects]), 200

@@ -19,10 +19,8 @@ class User(db.Model):
 
     is_freelancer = db.Column(db.Boolean, default=False)
     skills = db.Column(db.Text)
+    bio = db.Column(db.Text)
     phone = db.Column(db.String(20))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-    
     managed_projects = db.relationship(
         "Project",
         foreign_keys="Project.manager_id",
@@ -43,9 +41,20 @@ class User(db.Model):
         backref="assignee",
         lazy=True
     )
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):
         return f"<User {self.name}>"
+
+class Agency(db.Model):
+    __tablename__ = "agency_details"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(255), nullable=False)
+    tagline = db.Column(db.String(255))
+    address = db.Column(db.Text)
+    website = db.Column(db.String(255))
+    email = db.Column(db.String(255))
+    phone = db.Column(db.String(20))
 
 
 

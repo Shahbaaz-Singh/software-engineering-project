@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { authState, login, loginWithCredentials } from '../store/auth'
+import { authState, loginWithCredentials } from '../store/auth'
 
 const router = useRouter()
 const email = ref('')
@@ -9,17 +9,13 @@ const password = ref('')
 const showPassword = ref(false)
 const error = ref('')
 
-const handleLogin = () => {
-  if (loginWithCredentials(email.value, password.value)) {
+const handleLogin = async () => {
+  const success = await loginWithCredentials(email.value, password.value)
+  if (success) {
     redirectToDashboard(authState.user.role)
   } else {
-    error.value = 'Invalid credentials. Hint: use password123'
+    error.value = 'Invalid email or password'
   }
-}
-
-const quickLogin = (role) => {
-  login(role)
-  redirectToDashboard(role)
 }
 
 const redirectToDashboard = (role) => {
@@ -112,24 +108,6 @@ const redirectToDashboard = (role) => {
             Enter Workspace
           </button>
         </form>
-
-        <!-- Compact Demo Access -->
-        <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
-          <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3 text-center">Fast-Track Demo Entry</p>
-          <div class="grid grid-cols-4 gap-2">
-            <button v-for="role in ['manager', 'ceo', 'employee', 'client']" :key="role" @click="quickLogin(role)" 
-              class="py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 hover:bg-[#5DEE92]/10 hover:border-[#5DEE92]/30 transition-all text-[8px] font-black text-slate-500 hover:text-[#5DEE92] uppercase tracking-wider">
-              {{ role }}
-            </button>
-          </div>
-        </div>
-
-        <router-link to="/signup" class="mt-8 text-center group">
-          <p class="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest">
-            Don't have an account? 
-            <span class="text-slate-900 dark:text-white group-hover:text-[#5DEE92] ml-1 transition-all underline underline-offset-4">Sign Up</span>
-          </p>
-        </router-link>
       </div>
     </div>
   </div>
