@@ -13,46 +13,75 @@ import {
   CheckCircle2,
   MoreVertical,
   ChevronRight,
-  Plus
+  Plus,
+  Rocket
 } from 'lucide-vue-next';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { Card, Badge, Button, Avatar } from '../../components/ui';
+import { managerService } from '../../services/managerService';
+import { authState } from '../../store/auth';
 
 const route = useRoute();
 const router = useRouter();
-const requestId = route.params.id;
+const projectId = route.params.id;
 
-// Mock Data
-const request = ref({
-  id: requestId,
-  project: 'Logo Redesign & Branding',
-  client: 'Tata Group',
-  requester: 'Aditi Sharma',
-  budget: '₹95,000',
-  date: '2 hours ago',
-  priority: 'High',
-  company: {
-    name: 'Tata Group',
-    industry: 'Conglomerate',
-    website: 'www.tata.com',
-    description: 'A leading global conglomerate with a focus on several industrial sectors.'
-  },
-  aiSummary: "The client is looking for a complete visual overhaul of their brand. The primary focus is on the logo, which needs to be 'modern and minimalist' while still being recognizable. They also require a secondary brand kit for social media and internal presentations. The deadline is tight, but the scope is well-defined.",
-  milestones: [
-    { title: 'Brand Discovery & Concept Phase', description: 'Analyze market trends and present 3 initial logo concepts.', status: 'upcoming' },
-    { title: 'Logo Design & Iteration', description: 'Refine chosen concept based on feedback and finalize vector files.', status: 'upcoming' },
-    { title: 'Brand Kit Development', description: 'Create typography, color palette, and social media templates.', status: 'upcoming' },
-    { title: 'Final Handover', description: 'Deliver all assets in required formats with brand guidelines.', status: 'upcoming' }
-  ],
-  rawRequest: "Hey experts! We're Tata Group and we're looking for a fresh logo. Our current one looks 2010 and we need something more 'now'. Think GenZ vibes but still professional. We also need some social media templates so we don't look boring on LinkedIn. Budget is around ₹95k and we need this done ASAP. Looking forward to see what you guys come up with!"
-});
+const request = ref(null);
+const isLoading = ref(true);
+
+const fetchRequestDetails = async () => {
+  try {
+    const data = await managerService.getProject(projectId);
+    request.value = {
+      id: data.project_id,
+      project: data.title,
+      client: data.client?.name || 'Unknown',
+      requester: data.client?.name || 'Unknown',
+      budget: data.budget ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(data.budget) : 'N/A',
+      date: new Date(data.created_at).toLocaleDateString(),
+      priority: data.priority,
+      status: data.status,
+      company: {
+        name: data.client?.name || 'Unknown',
+        industry: 'Client', // Might need more fields in model
+        website: 'N/A',
+        description: data.client?.email || ''
+      },
+      aiSummary: data.ai_summary || "No AI summary available.",
+      milestones: [
+        { title: 'Project Initiation', description: 'Initial setup and requirements gathering.', status: 'upcoming' },
+        { title: 'Core Development', description: 'Execution of main project tasks.', status: 'upcoming' }
+      ],
+      rawRequest: data.description || "No detailed description provided."
+    };
+  } catch (error) {
+    console.error('Failed to load request details:', error);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+onMounted(fetchRequestDetails);
+
+const approveRequest = async () => {
+  try {
+    // Note: authState.user.id vs authState.user.user_id check
+    const managerId = authState.user.user_id || authState.user.id;
+    await managerService.updateProject(projectId, { 
+      manager_id: managerId,
+      status: 'InProgress' 
+    });
+    router.push('/projects');
+  } catch (error) {
+    console.error('Failed to approve request:', error);
+  }
+};
 
 const editMilestone = (index) => {
   console.log('Edit milestone:', index);
 };
 
 const assignTeam = () => {
-  console.log('Assign team modal open');
+  approveRequest(); // For now, approving assigns current manager
 };
 
 const goBack = () => {
@@ -80,7 +109,12 @@ const goBack = () => {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+      <!-- Loading View -->
+      <div v-if="isLoading" class="flex justify-center items-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--accent-color)]"></div>
+      </div>
+
+      <div v-else-if="request" class="grid grid-cols-1 xl:grid-cols-3 gap-8">
         <!-- Main Analysis Content -->
         <div class="xl:col-span-2 space-y-8">
           

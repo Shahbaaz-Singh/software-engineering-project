@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
 import signin from "../pages/SigninForm.vue";
-import signup from "../pages/SignupForm.vue";
 import { authState } from "../store/auth";
 
 const routes = [
@@ -10,9 +9,10 @@ const routes = [
     component: signin,
   },
   {
-    path: "/signup",
-    name: "Signup",
-    component: signup,
+    path: "/create-user",
+    name: "CreateUser",
+    component: () => import("../pages/CreateUserPage.vue"),
+    meta: { requiresAuth: true }
   },
   // Manager Routes
   {
@@ -67,7 +67,7 @@ const routes = [
     path: "/settings",
     name: "Settings",
     component: () => import("../pages/manager/Settings.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   {
     path: "/notifications",

@@ -7,44 +7,20 @@ import {
   Clock 
 } from 'lucide-vue-next';
 
-const activities = [
-  {
-    id: 1,
-    type: 'project_created',
-    title: 'New Project: Q2 Brand Campaign',
-    timestamp: '2 hours ago',
-    icon: PlusCircle,
-    color: 'text-emerald-500 bg-emerald-500/10',
-    description: 'A new high-priority project has been initiated for Nike India.'
-  },
-  {
-    id: 2,
-    type: 'project_completed',
-    title: 'Project Completed: Winter UI Overhaul',
-    timestamp: '5 hours ago',
-    icon: CheckCircle2,
-    color: 'text-blue-500 bg-blue-500/10',
-    description: 'Successfully delivered the UI kit for the winter collection.'
-  },
-  {
-    id: 3,
-    type: 'client_onboarded',
-    title: 'New Client Onboarded: Reliance Retail',
-    timestamp: 'Yesterday',
-    icon: UserPlus,
-    color: 'text-purple-500 bg-purple-500/10',
-    description: 'Reliance Retail has joined as a Platinum Tier client.'
-  },
-  {
-    id: 4,
-    type: 'milestone_reached',
-    title: 'Milestone Reached: 1M Revenue',
-    timestamp: 'Mar 17, 2024',
-    icon: TrendingUp,
-    color: 'text-amber-500 bg-amber-500/10',
-    description: 'The agency has surpassed the Q1 revenue target of $1M.'
+const props = defineProps({
+  activities: {
+    type: Array,
+    default: () => []
   }
-];
+});
+
+const icons = {
+  PlusCircle,
+  CheckCircle2,
+  UserPlus,
+  TrendingUp,
+  Clock
+};
 </script>
 
 <template>
@@ -63,7 +39,7 @@ const activities = [
         <div v-if="activity.id !== activities[activities.length - 1].id" class="absolute left-4 top-10 bottom-0 w-[1px] bg-slate-100 dark:bg-slate-800 ml-[-0.5px]"></div>
         
         <div class="absolute left-0 top-0 w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110" :class="activity.color">
-          <component :is="activity.icon" class="w-4 h-4" />
+          <component :is="icons[activity.iconName] || Clock" class="w-4 h-4" />
         </div>
         
         <div>

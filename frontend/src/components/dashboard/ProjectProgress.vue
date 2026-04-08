@@ -2,11 +2,12 @@
 import { Card } from '../ui';
 import { MoreHorizontal } from 'lucide-vue-next';
 
-const projects = [
-  { id: 1, name: 'Q1 Brand Refresh', progress: 75, team: 4, deadline: 'Mar 25' },
-  { id: 2, name: 'Alpha SaaS UX', progress: 40, team: 3, deadline: 'Apr 12' },
-  { id: 3, name: 'Crypto Web App', progress: 95, team: 5, deadline: 'Mar 18' },
-];
+const props = defineProps({
+  projects: {
+    type: Array,
+    required: true
+  }
+});
 
 const getProgressColor = (val) => {
   if (val > 80) return 'bg-[var(--accent-color)]';

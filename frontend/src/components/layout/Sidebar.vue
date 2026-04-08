@@ -9,6 +9,7 @@ import {
   Settings,
   History,
   User,
+  UserPlus,
   X,
   TrendingUp 
 } from 'lucide-vue-next';
@@ -29,13 +30,15 @@ const navItems = computed(() => {
       { label: 'Team Members', icon: Users, to: '/team' },
       { label: 'Freelancers', icon: UserCircle, to: '/freelancers' },
       { label: 'Messages', icon: MessageSquare, to: '/messages' },
+      { label: 'Create User', icon: UserPlus, to: '/create-user' },
     ];
   } else if (role === 'ceo') {
     return [
       { label: 'Dashboard', icon: LayoutDashboard, to: '/ceo/dashboard' },
-      { label: 'Projects', icon: Briefcase, to: '/projects' }, // CEO can view projects
-      { label: 'Team', icon: Users, to: '/team' }, // CEO can view team
-      { label: 'Freelancers', icon: UserCircle, to: '/freelancers' }, // CEO can view freelancers
+      { label: 'Projects', icon: Briefcase, to: '/projects' },
+      { label: 'Team', icon: Users, to: '/team' },
+      { label: 'Freelancers', icon: UserCircle, to: '/freelancers' },
+      { label: 'Create User', icon: UserPlus, to: '/create-user' },
     ];
   } else if (role === 'client') {
     return [
@@ -57,9 +60,12 @@ const navItems = computed(() => {
   }
 });
 
-const settingsItems = [
-  { label: 'Settings', icon: Settings, to: '/settings' },
-];
+const settingsItems = computed(() => {
+  if (['manager', 'ceo'].includes(authState.user.role)) {
+    return [{ label: 'Settings', icon: Settings, to: '/settings' }];
+  }
+  return [];
+});
 
 defineProps({
   isOpen: Boolean
@@ -109,7 +115,7 @@ defineEmits(['close']);
           </div>
         </div>
 
-        <div>
+        <div v-if="settingsItems.length > 0">
           <h3 class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4">Preferences</h3>
           <div class="space-y-1">
             <router-link 

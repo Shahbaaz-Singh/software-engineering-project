@@ -14,6 +14,7 @@ def serialize_user(u, include_private=False):
         "role": u.role,
         "is_freelancer": u.is_freelancer,
         "skills": u.skills,
+        "bio": u.bio,
         "phone": u.phone if include_private else None,
         "created_at": u.created_at.isoformat()
     }
@@ -102,6 +103,7 @@ def update_user(current_user, user_id):
     if "name" in data:     user.name = data["name"]
     if "phone" in data:    user.phone = data["phone"]
     if "skills" in data:   user.skills = data["skills"]
+    if "bio" in data:      user.bio = data["bio"]
     if "password" in data: user.password = generate_password_hash(data["password"])
 
     if current_user.role == "CEO":
