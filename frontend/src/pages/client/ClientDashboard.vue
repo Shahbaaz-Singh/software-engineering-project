@@ -143,7 +143,6 @@ const getIcon = (iconName) => {
           </Card>
         </div>
       </div>
-    </div>
   </DashboardLayout>
 </template>
 

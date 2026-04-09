@@ -7,7 +7,9 @@ app = Flask(__name__)
 app.config.from_object(Config)
 
 db.init_app(app)
-CORS(app)
+
+# Configure CORS more explicitly to avoid issues with preflight requests
+CORS(app, resources={r"/api/*": {"origins": "*"}}, supports_credentials=True)
 
 # Register blueprints
 from routes.auth import auth_bp
