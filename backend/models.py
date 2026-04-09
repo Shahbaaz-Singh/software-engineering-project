@@ -21,6 +21,10 @@ class User(db.Model):
     skills = db.Column(db.Text)
     bio = db.Column(db.Text)
     phone = db.Column(db.String(20))
+    company = db.Column(db.String(100))
+    industry = db.Column(db.String(100))
+    location = db.Column(db.String(100))
+    website = db.Column(db.String(200))
     managed_projects = db.relationship(
         "Project",
         foreign_keys="Project.manager_id",

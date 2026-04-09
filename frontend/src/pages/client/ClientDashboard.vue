@@ -18,9 +18,29 @@ import {
 } from '../../components/ui';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import ProjectCard from '../../components/client/ProjectCard.vue';
-import { clientStats, clientProjects, recentActivity } from '../../data/clientMock.js';
+import { ref, onMounted } from 'vue';
+import { getDashboardStats, getMyProjects } from '../../services/clientService';
 
-const ongoingProjects = clientProjects.filter(p => p.status === 'Ongoing').slice(0, 2);
+const stats = ref(null);
+const ongoingProjects = ref([]);
+const loading = ref(true);
+const error = ref(null);
+
+onMounted(async () => {
+  try {
+    const [statsData, projectsData] = await Promise.all([
+      getDashboardStats(),
+      getMyProjects({ status: 'ongoing' })
+    ]);
+    stats.value = statsData;
+    ongoingProjects.value = projectsData.slice(0, 2);
+  } catch (err) {
+    error.value = 'Failed to load dashboard data';
+    console.error(err);
+  } finally {
+    loading.value = false;
+  }
+});
 
 const getIcon = (iconName) => {
   switch (iconName) {
@@ -56,10 +76,13 @@ const getIcon = (iconName) => {
         </div>
       </div>
 
+      <div v-if="loading" class="text-center py-20">Loading dashboard...</div>
+      <div v-if="error" class="text-center py-20 text-red-500">{{ error }}</div>
+
       <!-- Stats Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div v-if="!loading && !error" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         <StatCard 
-          v-for="(stat, idx) in clientStats" 
+          v-for="(stat, idx) in stats" 
           :key="stat.label"
           :label="stat.label"
           :value="stat.value"
@@ -67,6 +90,7 @@ const getIcon = (iconName) => {
           class="border border-[var(--border-color)]/60 bg-[var(--bg-card)]/40 hover:bg-[var(--bg-card)] transition-all duration-300 transform hover:-translate-y-2"
           :style="{ transitionDelay: `${idx * 100}ms` }"
         />
+      </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">

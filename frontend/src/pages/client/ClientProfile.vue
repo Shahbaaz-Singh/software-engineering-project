@@ -18,26 +18,58 @@ import {
 import { Button, Card, Avatar, Badge } from '../../components/ui';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { authState } from '../../store/auth';
-import { clientProjects } from '../../data/clientMock.js';
+import { ref, onMounted } from 'vue';
+import { getUserProfile, updateUserProfile } from '../../services/clientService';
 
-import { ref } from 'vue';
-const completedProjects = clientProjects.filter(p => p.status === 'Completed');
-
+const profile = ref(null);
+const loading = ref(true);
+const error = ref(null);
 const isEditing = ref(false);
-const editableProfile = ref({
-  company: 'Quantum Dynamics Inc.',
-  industry: 'FinTech / SaaS',
-  location: 'San Francisco, CA',
-  phone: '+1 (555) 012-3456',
-  website: 'www.quantumdynamics.ai',
-  joinedDate: 'November 2023',
-  bio: 'A leading innovator in digital financial solutions, focusing on cross-border payments and blockchain integration.'
+const editableProfile = ref({});
+
+onMounted(async () => {
+  try {
+    const userProfile = await getUserProfile(authState.user.id);
+    profile.value = userProfile;
+    editableProfile.value = { 
+      name: userProfile.name || '',
+      email: userProfile.email || '',
+      company: userProfile.company || '',
+      industry: userProfile.industry || '',
+      location: userProfile.location || '',
+      bio: userProfile.bio || '',
+      website: userProfile.website || '',
+      phone: userProfile.phone || ''
+    };
+  } catch (err) {
+    error.value = 'Failed to load profile';
+    console.error(err);
+  } finally {
+    loading.value = false;
+  }
 });
+
+const saveProfile = async () => {
+  try {
+    await updateUserProfile(authState.user.id, editableProfile.value);
+    profile.value = { ...editableProfile.value };
+    isEditing.value = false;
+  } catch (err) {
+    console.error('Failed to update profile:', err);
+    alert('Failed to update profile. Please try again.');
+  }
+};
+
+const cancelEdit = () => {
+  editableProfile.value = { ...profile.value };
+  isEditing.value = false;
+};
 
 const toggleEdit = () => {
   if (isEditing.value) {
-    // Save logic here if needed
-    console.log('Profile saved:', editableProfile.value);
+    saveProfile();
+  } else {
+    editableProfile.value = { ...profile.value };
   }
   isEditing.value = !isEditing.value;
 };
@@ -45,7 +77,10 @@ const toggleEdit = () => {
 
 <template>
   <DashboardLayout>
-    <div class="space-y-12">
+    <div>
+      <div v-if="loading" class="text-center py-20">Loading profile...</div>
+      <div v-if="error" class="text-center py-20 text-red-500">{{ error }}</div>
+      <div v-if="!loading && !error && profile" class="space-y-12">
       <!-- Header -->
       <div class="flex items-end justify-between border-b-2 border-[var(--border-color)] pb-12">
         <div class="flex items-center gap-10">
@@ -211,6 +246,7 @@ const toggleEdit = () => {
                </div>
             </div>
          </div>
+      </div>
       </div>
     </div>
   </DashboardLayout>

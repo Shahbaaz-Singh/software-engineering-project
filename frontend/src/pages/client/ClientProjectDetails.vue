@@ -19,14 +19,47 @@ import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import ProgressBar from '../../components/client/ProgressBar.vue';
 import MilestoneTimeline from '../../components/client/MilestoneTimeline.vue';
 import ChatBox from '../../components/chat/ChatBox.vue';
-import { clientProjects, clientMessages } from '../../data/clientMock.js';
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { getProjectDetails, getProjectTasks, getProjectComments, addComment } from '../../services/clientService';
 
 const route = useRoute();
 const router = useRouter();
 const projectId = parseInt(route.params.id);
 
-const project = computed(() => clientProjects.find(p => p.id === projectId));
+const project = ref(null);
+const tasks = ref([]);
+const comments = ref([]);
+const loading = ref(true);
+const error = ref(null);
+const newComment = ref('');
+
+onMounted(async () => {
+  try {
+    const [projectData, tasksData, commentsData] = await Promise.all([
+      getProjectDetails(projectId),
+      getProjectTasks(projectId),
+      getProjectComments(projectId)
+    ]);
+    project.value = projectData;
+    tasks.value = tasksData;
+    comments.value = Array.isArray(commentsData) ? commentsData : [];
+  } catch (err) {
+    error.value = 'Failed to load project details';
+    console.error(err);
+  } finally {
+    loading.value = false;
+  }
+});
+
+const onSendMessage = async (message) => {
+  try {
+    await addComment(projectId, message);
+    comments.value.push({ comment: message, created_at: new Date().toISOString() });
+    newComment.value = '';
+  } catch (err) {
+    console.error('Failed to add comment:', err);
+  }
+};
 
 if (!project.value) {
   router.push('/client/projects');
@@ -39,25 +72,14 @@ const tabs = [
   { id: 'team', label: 'Team', icon: Users },
   { id: 'messages', label: 'Messages', icon: MessageSquare }
 ];
-
-const messages = ref(clientMessages);
-
-const onSendMessage = (content) => {
-  messages.value.push({
-    id: Date.now(),
-    sender: 'Client (You)',
-    role: 'Client',
-    avatar: 'CL',
-    text: content,
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    isMe: true
-  });
-};
 </script>
 
 <template>
   <DashboardLayout>
-    <div v-if="project" class="space-y-12">
+    <div>
+      <div v-if="loading" class="text-center py-20">Loading project details...</div>
+      <div v-if="error" class="text-center py-20 text-red-500">{{ error }}</div>
+      <div v-if="!loading && !error && project" class="space-y-12">
       <!-- Breadcrumb & Back -->
       <div class="flex items-center justify-between pb-8 border-b-2 border-[var(--border-color)]">
         <div class="flex items-center gap-6">
@@ -123,7 +145,7 @@ const onSendMessage = (content) => {
                   <Users class="h-5 w-5 text-[var(--accent-color)]" />
                   Project Squad
                 </h3>
-                <div class="space-y-5">
+                <div v-if="project.team" class="space-y-5">
                   <div v-for="member in project.team" :key="member.name" class="flex items-center justify-between group/mem">
                     <div class="flex items-center gap-4">
                       <div class="h-10 w-10 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-center font-black text-xs text-[var(--accent-color)] group-hover/mem:scale-110 transition-transform">
@@ -223,12 +245,12 @@ const onSendMessage = (content) => {
             <!-- Milestones Tab -->
             <div v-if="activeTab === 'milestones'" class="space-y-8">
               <div class="p-8 bg-[var(--bg-main)]/50 rounded-[3rem] border border-[var(--border-color)]/60">
-                <MilestoneTimeline :milestones="project.milestones" />
+                <MilestoneTimeline v-if="project.milestones" :milestones="project.milestones" />
               </div>
             </div>
 
             <!-- Team Tab -->
-            <div v-if="activeTab === 'team'" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div v-if="activeTab === 'team' && project.team" class="grid grid-cols-1 md:grid-cols-2 gap-8">
               <Card 
                 v-for="member in project.team" 
                 :key="member.name" 
@@ -272,14 +294,13 @@ const onSendMessage = (content) => {
             <div v-if="activeTab === 'messages'" class="animate-fade-in relative z-10">
               <ChatBox 
                 :channel-name="`PROJ-${project.id} | ${project.title}`"
-                :messages="messages"
+                :messages="comments"
                 @send="onSendMessage"
               />
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </div>      </div>    </div>
   </DashboardLayout>
 </template>
 

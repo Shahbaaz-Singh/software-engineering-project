@@ -34,7 +34,7 @@ const getStatusColor = (status) => {
     <!-- Subtle Gradient Glow -->
     <div class="absolute -right-10 -top-10 h-32 w-32 bg-[var(--accent-color)] opacity-5 blur-[60px] group-hover:opacity-15 transition-opacity"></div>
     
-    <router-link :to="`/client/projects/${project.id}`" class="block p-7">
+    <router-link :to="`/client/projects/${project.project_id}`" class="block p-7">
       <div class="flex items-start justify-between mb-6">
         <div class="h-14 w-14 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-center text-[var(--accent-color)] group-hover:scale-110 transition-transform shadow-lg">
           <LayoutDashboard class="h-7 w-7" />
