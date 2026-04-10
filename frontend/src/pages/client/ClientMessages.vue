@@ -1,5 +1,6 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue';
+// CHANGED: entire script rewritten to use real API instead of hardcoded mock data
+import { ref, onMounted, watch, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { 
   Search, 
@@ -12,81 +13,104 @@ import {
 import { Card, Avatar, Button } from '../../components/ui';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import ChatBox from '../../components/chat/ChatBox.vue';
-import { clientMessages } from '../../data/clientMock.js';
-
-const conversations = [
-  { 
-    id: 1, 
-    name: 'Project Square', 
-    role: 'Active Project Channel', 
-    avatar: 'PS', 
-    lastMsg: "I've just uploaded the latest drafts.", 
-    time: '12:35 PM', 
-    unread: 2,
-    isProject: true
-  },
-  { 
-    id: 2, 
-    name: 'Arjun Sharma', 
-    role: 'Agency Manager', 
-    avatar: 'AS', 
-    lastMsg: "Let's schedule a call for tomorrow.", 
-    time: 'Yesterday', 
-    unread: 0,
-    isProject: false
-  },
-  { 
-    id: 3, 
-    name: 'Sarah Miller', 
-    role: 'Lead Designer', 
-    avatar: 'SM', 
-    lastMsg: "The revisions are ready for review.", 
-    time: 'Mon', 
-    unread: 0,
-    isProject: false
-  }
-];
+import { getMyProjects, getProjectComments, addComment } from '../../services/clientService'; // CHANGED: real API
+import { authState } from '../../store/auth';
 
 const route = useRoute();
-const selectedChat = ref(conversations[0]);
-const messages = ref(clientMessages);
 
-onMounted(() => {
-  const chatName = route.query.chat;
-  if (chatName) {
-    const chat = conversations.find(c => c.name.toLowerCase().replace(/\s+/g, '-') === chatName.toLowerCase());
-    if (chat) {
-      selectedChat.value = chat;
+// CHANGED: conversations loaded from real projects
+const conversations = ref([]);
+const selectedChat = ref(null);
+const messages = ref([]);
+const loading = ref(true);
+
+onMounted(async () => {
+  try {
+    const projects = await getMyProjects();
+    conversations.value = projects.map(p => ({
+      id: p.project_id,
+      name: p.title,
+      role: `${p.status} Project`,
+      avatar: p.title.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase(),
+      lastMsg: p.description ? p.description.substring(0, 50) + '...' : 'No messages yet',
+      time: new Date(p.created_at).toLocaleDateString(),
+      unread: 0,
+      isProject: true
+    }));
+    if (conversations.value.length > 0) {
+      const chatName = route.query.chat;
+      if (chatName) {
+        const found = conversations.value.find(c => c.name.toLowerCase().replace(/\s+/g, '-') === chatName.toLowerCase());
+        selectedChat.value = found || conversations.value[0];
+      } else {
+        selectedChat.value = conversations.value[0];
+      }
+      await loadMessages(selectedChat.value.id);
     }
+  } catch (err) {
+    console.error('Failed to load conversations:', err);
+  } finally {
+    loading.value = false;
   }
+});
+
+// CHANGED: load comments from real API for selected project
+const loadMessages = async (projectId) => {
+  try {
+    const commentsData = await getProjectComments(projectId);
+    messages.value = (Array.isArray(commentsData) ? commentsData : []).map(c => ({
+      id: c.comment_id,
+      sender: c.sender ? c.sender.name : 'Unknown',
+      role: c.sender ? c.sender.role : '',
+      avatar: c.sender ? c.sender.name.split(' ').map(n => n[0]).join('').toUpperCase() : '??',
+      content: c.message,
+      time: new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isMe: c.sender && c.sender.name === authState.user.name
+    }));
+  } catch (err) {
+    console.error('Failed to load messages:', err);
+    messages.value = [];
+  }
+};
+
+watch(() => selectedChat.value, async (newChat) => {
+  if (newChat) await loadMessages(newChat.id);
 });
 
 watch(() => route.query.chat, (newChatName) => {
-  if (newChatName) {
-    const chat = conversations.find(c => c.name.toLowerCase().replace(/\s+/g, '-') === newChatName.toLowerCase());
-    if (chat) {
-      selectedChat.value = chat;
-    }
+  if (newChatName && conversations.value.length > 0) {
+    const chat = conversations.value.find(c => c.name.toLowerCase().replace(/\s+/g, '-') === newChatName.toLowerCase());
+    if (chat) selectedChat.value = chat;
   }
 });
 
-const onSendMessage = (content) => {
-  messages.value.push({
-    id: Date.now(),
-    sender: 'Client (You)',
-    role: 'Client',
-    avatar: 'CL',
-    text: content,
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    isMe: true
-  });
+// CHANGED: send message via real API
+const onSendMessage = async (content) => {
+  if (!selectedChat.value) return;
+  try {
+    await addComment(selectedChat.value.id, content);
+    messages.value.push({
+      id: Date.now(),
+      sender: authState.user.name,
+      role: 'Client',
+      avatar: authState.user.name.split(' ').map(n => n[0]).join('').toUpperCase(),
+      content: content,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isMe: true
+    });
+  } catch (err) {
+    console.error('Failed to send message:', err);
+  }
 };
 </script>
 
 <template>
   <DashboardLayout>
     <div class="h-[calc(100vh-8rem)]">
-      <div class="h-full flex flex-col md:flex-row gap-8 items-stretch">
+      <!-- CHANGED: added loading and empty state guards -->
+      <div v-if="loading" class="flex items-center justify-center h-full text-[var(--text-muted)] text-sm uppercase tracking-widest">Loading messages...</div>
+      <div v-else-if="conversations.length === 0" class="flex items-center justify-center h-full text-[var(--text-muted)] text-sm uppercase tracking-widest">No projects yet. Submit a request to start a conversation.</div>
+      <div v-else class="h-full flex flex-col md:flex-row gap-8 items-stretch">
         <!-- Sidebar -->
         <div class="w-full md:w-[24rem] flex flex-col h-full space-y-6 group min-w-0 flex-shrink-0">
           <div class="space-y-4">
@@ -111,7 +135,7 @@ const onSendMessage = (content) => {
                 @click="selectedChat = chat"
                 class="p-5 rounded-[2rem] cursor-pointer transition-all duration-500 relative group/item border border-transparent"
                 :class="[
-                  selectedChat.id === chat.id 
+                  selectedChat && selectedChat.id === chat.id 
                     ? 'bg-[var(--accent-color)] text-black shadow-[0_20px_40px_rgba(93,238,146,0.15)] scale-[1.02] border-[var(--accent-color)]' 
                     : 'bg-[var(--bg-main)]/40 border-[var(--border-color)]/40 hover:bg-[var(--bg-main)]/80 hover:border-[var(--accent-color)]/30'
                 ]"
@@ -119,7 +143,7 @@ const onSendMessage = (content) => {
                 <div class="flex items-center gap-5">
                   <div 
                      class="h-12 w-12 rounded-2xl flex items-center justify-center font-black text-xs transition-all shadow-lg"
-                     :class="selectedChat.id === chat.id ? 'bg-black text-[var(--accent-color)]' : 'bg-[var(--bg-card)] text-[var(--accent-color)]'"
+                     :class="selectedChat && selectedChat.id === chat.id ? 'bg-black text-[var(--accent-color)]' : 'bg-[var(--bg-card)] text-[var(--accent-color)]'"
                   >
                     <Smartphone v-if="chat.isProject" class="h-6 w-6" />
                     <span v-else>{{ chat.avatar }}</span>
@@ -129,14 +153,14 @@ const onSendMessage = (content) => {
                        <h3 class="text-[13px] font-black uppercase tracking-tight truncate">{{ chat.name }}</h3>
                        <span class="text-[9px] font-bold uppercase opacity-60">{{ chat.time }}</span>
                      </div>
-                     <p class="text-[10px] font-bold uppercase tracking-widest opacity-80 mb-1" :class="selectedChat.id === chat.id ? 'text-black' : 'text-[var(--accent-color)]'">
+                     <p class="text-[10px] font-bold uppercase tracking-widest opacity-80 mb-1" :class="selectedChat && selectedChat.id === chat.id ? 'text-black' : 'text-[var(--accent-color)]'">
                        {{ chat.role }}
                      </p>
-                     <p class="text-[11px] truncate opacity-70 italic font-medium" :class="selectedChat.id === chat.id ? 'text-black' : 'text-[var(--text-muted)]'">
+                     <p class="text-[11px] truncate opacity-70 italic font-medium" :class="selectedChat && selectedChat.id === chat.id ? 'text-black' : 'text-[var(--text-muted)]'">
                        {{ chat.lastMsg }}
                      </p>
                   </div>
-                  <div v-if="chat.unread > 0" class="h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-black shadow-lg" :class="selectedChat.id === chat.id ? 'bg-black text-[var(--accent-color)]' : 'bg-[var(--accent-color)] text-black'">
+                  <div v-if="chat.unread > 0" class="h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-black shadow-lg" :class="selectedChat && selectedChat.id === chat.id ? 'bg-black text-[var(--accent-color)]' : 'bg-[var(--accent-color)] text-black'">
                     {{ chat.unread }}
                   </div>
                 </div>
@@ -148,6 +172,7 @@ const onSendMessage = (content) => {
         <!-- Chat Area -->
         <div class="flex-1 flex flex-col animate-fade-in relative top-24 h-full">
           <ChatBox 
+            v-if="selectedChat"
             :key="selectedChat.id"
             :channel-name="selectedChat.name"
             :messages="messages"

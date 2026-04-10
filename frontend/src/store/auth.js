@@ -45,6 +45,7 @@ export const loginWithCredentials = async (email, password) => {
     const data = await response.json();
     if (response.ok) {
       authState.user = {
+        user_id: data.user.user_id, // CHANGED: store user_id for profile/API calls
         name: data.user.name,
         role: data.user.role.toLowerCase(), // frontend expects lowercase
         email: data.user.email,

@@ -12,7 +12,9 @@ import {
   Cpu,
   Target,
   Shield,
-  Smartphone
+  Smartphone,
+  CheckCircle,
+  DollarSign
 } from 'lucide-vue-next';
 import { Button, Card, Badge, Avatar } from '../../components/ui';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
@@ -20,6 +22,7 @@ import ProgressBar from '../../components/client/ProgressBar.vue';
 import MilestoneTimeline from '../../components/client/MilestoneTimeline.vue';
 import ChatBox from '../../components/chat/ChatBox.vue';
 import { ref, computed, onMounted } from 'vue';
+import { authState } from '../../store/auth';
 import { getProjectDetails, getProjectTasks, getProjectComments, addComment } from '../../services/clientService';
 
 const route = useRoute();
@@ -42,7 +45,14 @@ onMounted(async () => {
     ]);
     project.value = projectData;
     tasks.value = tasksData;
-    comments.value = Array.isArray(commentsData) ? commentsData : [];
+    // CHANGED: map backend comments to format expected by ChatBox components
+    comments.value = (Array.isArray(commentsData) ? commentsData : []).map(c => ({
+      id: c.comment_id,
+      content: c.message,
+      sender: c.sender ? c.sender.name : 'Unknown',
+      time: new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isMe: c.sender && c.sender.name === authState.user.name
+    }));
   } catch (err) {
     error.value = 'Failed to load project details';
     console.error(err);
@@ -54,16 +64,22 @@ onMounted(async () => {
 const onSendMessage = async (message) => {
   try {
     await addComment(projectId, message);
-    comments.value.push({ comment: message, created_at: new Date().toISOString() });
+    // CHANGED: push to local list in correct format
+    comments.value.push({ 
+      id: Date.now(), 
+      content: message, 
+      sender: authState.user.name,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isMe: true 
+    });
     newComment.value = '';
   } catch (err) {
     console.error('Failed to add comment:', err);
   }
 };
 
-if (!project.value) {
-  router.push('/client/projects');
-}
+// CHANGED: removed premature redirect — project.value is always null here since onMounted hasn't run yet
+// The v-if="!loading && !error && project" in template handles the empty state correctly
 
 const activeTab = ref('overview');
 const tabs = [
@@ -72,6 +88,29 @@ const tabs = [
   { id: 'team', label: 'Team', icon: Users },
   { id: 'messages', label: 'Messages', icon: MessageSquare }
 ];
+
+// CHANGED: Derive milestones from tasks so the tab isn't empty
+const computedMilestones = computed(() => {
+  return tasks.value.map(t => ({
+    title: t.title,
+    status: t.status === 'Done' ? 'completed' : 'pending',
+    date: t.due_date ? new Date(t.due_date).toLocaleDateString() : 'TBD',
+    description: t.description || 'Task assigned to agency team.'
+  }));
+});
+
+// CHANGED: Show manager in the team list if project.team is empty
+const computedTeam = computed(() => {
+  if (project.value?.team && project.value.team.length > 0) return project.value.team;
+  if (!project.value?.manager) return [];
+  
+  return [{
+    name: project.value.manager.name,
+    role: 'Project Manager',
+    avatar: project.value.manager.name.substring(0, 2).toUpperCase(),
+    email: project.value.manager.email
+  }];
+});
 </script>
 
 <template>
@@ -92,14 +131,14 @@ const tabs = [
             <div class="flex items-center gap-2">
               <span class="text-[10px] font-black text-[var(--accent-color)] uppercase tracking-widest">Active Project</span>
               <span class="h-1.5 w-1.5 rounded-full bg-[var(--accent-color)] shadow-[0_0_8px_#5DEE92]"></span>
-              <span class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">CREATIVECLOUD-{{ project.id }}-P</span>
+              <span class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">CREATIVECLOUD-{{ project.project_id }}-P</span>
             </div>
             <h1 class="text-4xl font-black text-[var(--text-main)] tracking-tight uppercase leading-none">{{ project.title }}</h1>
           </div>
         </div>
         <div class="hidden md:flex items-center gap-4">
           <Badge :class="[
-            project.status === 'Ongoing' ? 'bg-[#5DEE92]/10 text-[#5DEE92] border-[#5DEE92]/20' : 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+            project.status === 'InProgress' ? 'bg-[#5DEE92]/10 text-[#5DEE92] border-[#5DEE92]/20' : project.status === 'Completed' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20', // CHANGED: handle backend status values
             'px-6 py-2 font-black uppercase text-[11px] tracking-widest border border-solid rounded-2xl'
           ]">
             {{ project.status }}
@@ -127,16 +166,17 @@ const tabs = [
               </div>
 
               <div class="grid grid-cols-2 gap-4">
-                <div class="p-6 bg-[var(--bg-main)]/50 rounded-2xl border border-[var(--border-color)] border-solid group-hover:bg-[var(--bg-main)] transition-all">
                   <span class="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-1 block">Budget</span>
-                  <span class="text-lg font-black text-[var(--text-main)]">{{ project.budget }}</span>
+                  <span class="text-lg font-black text-[var(--text-main)] italic">₹{{ Number(project.budget || 0).toLocaleString() }}</span>
                 </div>
                 <div class="p-6 bg-[var(--bg-main)]/50 rounded-2xl border border-[var(--border-color)] border-solid group-hover:bg-[var(--bg-main)] transition-all">
                   <span class="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-1 block">Deadline</span>
                   <span class="text-lg font-black text-[var(--text-main)] flex items-center gap-1">
                      <Clock class="h-4 w-4 text-[var(--accent-color)]" />
                   </span>
-                  <p class="text-[10px] font-black text-[var(--text-main)]">{{ project.deadline }}</p>
+                  <p class="text-[10px] font-black text-[var(--text-main)]">
+                    {{ project.deadline ? new Date(project.deadline).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'No Deadline' }}
+                  </p>
                 </div>
               </div>
 
@@ -145,8 +185,8 @@ const tabs = [
                   <Users class="h-5 w-5 text-[var(--accent-color)]" />
                   Project Squad
                 </h3>
-                <div v-if="project.team" class="space-y-5">
-                  <div v-for="member in project.team" :key="member.name" class="flex items-center justify-between group/mem">
+                <div v-if="computedTeam.length > 0" class="space-y-5">
+                  <div v-for="member in computedTeam" :key="member.name" class="flex items-center justify-between group/mem">
                     <div class="flex items-center gap-4">
                       <div class="h-10 w-10 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-center font-black text-xs text-[var(--accent-color)] group-hover/mem:scale-110 transition-transform">
                         {{ member.avatar }}
@@ -165,6 +205,25 @@ const tabs = [
                     <div v-else class="h-2 w-2 rounded-full bg-[#5DEE92] shadow-[0_0_8px_#5DEE92]"></div>
                   </div>
                 </div>
+              </div>
+
+              <!-- New: Source Files Section -->
+              <div v-if="project.file_path" class="pt-6 border-t border-[var(--border-color)]/40">
+                <h3 class="text-sm font-black text-[var(--text-main)] uppercase tracking-[0.2em] flex items-center gap-3 mb-6">
+                  <FileText class="h-5 w-5 text-[var(--accent-color)]" />
+                  Project Assets
+                </h3>
+                <a 
+                  :href="`http://localhost:5000/api/uploads/${project.file_path}`" 
+                  target="_blank"
+                  class="flex items-center justify-between p-4 bg-violet-500/5 border border-violet-500/20 rounded-2xl hover:bg-violet-500/10 transition-all group/file"
+                >
+                  <div class="flex items-center gap-3">
+                    <Download class="h-5 w-5 text-violet-400" />
+                    <span class="text-[10px] font-black text-violet-200 uppercase tracking-widest">Download Brief</span>
+                  </div>
+                  <ArrowUpRight class="h-4 w-4 text-violet-400 opacity-0 group-hover/file:opacity-100 transition-all" />
+                </a>
               </div>
             </div>
           </Card>
@@ -245,14 +304,17 @@ const tabs = [
             <!-- Milestones Tab -->
             <div v-if="activeTab === 'milestones'" class="space-y-8">
               <div class="p-8 bg-[var(--bg-main)]/50 rounded-[3rem] border border-[var(--border-color)]/60">
-                <MilestoneTimeline v-if="project.milestones" :milestones="project.milestones" />
+                <MilestoneTimeline v-if="computedMilestones.length > 0" :milestones="computedMilestones" />
+                <div v-else class="text-center py-10 text-[var(--text-muted)] text-xs uppercase tracking-widest italic">
+                  No milestones recorded for this project yet.
+                </div>
               </div>
             </div>
 
             <!-- Team Tab -->
-            <div v-if="activeTab === 'team' && project.team" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div v-if="activeTab === 'team' && computedTeam.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-8">
               <Card 
-                v-for="member in project.team" 
+                v-for="member in computedTeam" 
                 :key="member.name" 
                 class="p-8 bg-[var(--bg-card)]/40 border-[var(--border-color)]/60 border-solid rounded-[2.5rem] hover:border-[var(--accent-color)]/30 transition-all group"
               >
@@ -293,14 +355,16 @@ const tabs = [
             <!-- Messages Tab -->
             <div v-if="activeTab === 'messages'" class="animate-fade-in relative z-10">
               <ChatBox 
-                :channel-name="`PROJ-${project.id} | ${project.title}`"
+                :channel-name="`PROJ-${project.project_id} | ${project.title}`"
                 :messages="comments"
                 @send="onSendMessage"
               />
             </div>
           </div>
         </div>
-      </div>      </div>    </div>
+      </div>
+    </div>
+  </div>
   </DashboardLayout>
 </template>
 

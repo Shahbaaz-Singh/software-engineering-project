@@ -20,7 +20,7 @@ const loading = ref(true);
 const error = ref(null);
 const searchQuery = ref('');
 const selectedStatus = ref('All');
-const statuses = ['All', 'ongoing', 'completed', 'pending'];
+const statuses = ['All', 'Todo', 'InProgress', 'Completed', 'Blocked']; // CHANGED: match backend status enum
 
 const filteredProjects = computed(() => {
   return projects.value.filter(project => {
@@ -45,6 +45,9 @@ const refreshProjects = async () => {
 };
 
 onMounted(refreshProjects);
+
+// FINAL FIX: Watch selectedStatus to make filtering instant without manual refresh
+watch(selectedStatus, refreshProjects);
 </script>
 
 <template>
@@ -115,7 +118,7 @@ onMounted(refreshProjects);
         
         <ProjectCard 
           v-for="(project, idx) in filteredProjects" 
-          :key="project.id" 
+          :key="project.project_id" 
           :project="project"
           class="animate-slide-up"
           :style="{ animationDelay: `${idx * 150}ms` }"

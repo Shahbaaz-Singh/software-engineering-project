@@ -40,19 +40,19 @@ const handleSubmit = async () => {
   isSubmitting.value = true;
 
   try {
-    const formData = new FormData();
-    formData.append('title', form.value.title);
-    formData.append('description', form.value.description);
-    formData.append('budget', parseFloat(form.value.budget));
-    formData.append('deadline', form.value.deadline);
-    formData.append('requirements', form.value.requirements);
-
-    // Add file if selected
+    // CHANGED: pass plain object, clientService.requestProject() builds FormData internally
+    const requestData = {
+      title: form.value.title,
+      description: form.value.description,
+      budget: parseFloat(form.value.budget) || '',
+      deadline: form.value.deadline,
+      priority: 'Medium'
+    };
     if (selectedFile.value) {
-      formData.append('file', selectedFile.value);
+      requestData.file = selectedFile.value;
     }
 
-    await requestProject(formData);
+    await requestProject(requestData);
     showSuccess.value = true;
     setTimeout(() => {
       router.push('/client/projects');

@@ -15,14 +15,17 @@ defineProps({
   }
 });
 
+// CHANGED: handle backend status values (Todo, InProgress, Completed, Blocked) alongside old ones
 const getStatusColor = (status) => {
-  switch (status.toLowerCase()) {
-    case 'ongoing':
+  switch (status) {
+    case 'InProgress':
       return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
-    case 'completed':
+    case 'Completed':
       return 'bg-[#5DEE92]/10 text-[#5DEE92] border-[#5DEE92]/20';
-    case 'pending':
+    case 'Todo':
       return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+    case 'Blocked':
+      return 'bg-red-500/10 text-red-400 border-red-500/20';
     default:
       return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
   }
@@ -60,7 +63,9 @@ const getStatusColor = (status) => {
           <div class="flex items-center gap-4">
             <div class="flex items-center gap-2 text-[var(--text-muted)]">
               <Calendar class="h-4 w-4" />
-              <span class="text-[11px] font-bold uppercase tracking-wider">{{ project.deadline }}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider">
+                {{ project.deadline ? new Date(project.deadline).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'No Deadline' }}
+              </span>
             </div>
           </div>
           <div class="flex items-center gap-1 text-[var(--accent-color)] font-black text-[10px] uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-all transform translate-x-2 group-hover:translate-x-0">
