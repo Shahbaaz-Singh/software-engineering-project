@@ -12,7 +12,7 @@ import {
 import { Button, Card, Badge } from '../../components/ui';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import ProjectCard from '../../components/client/ProjectCard.vue';
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { getMyProjects } from '../../services/clientService';
 
 const projects = ref([]);

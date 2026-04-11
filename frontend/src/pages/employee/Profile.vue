@@ -42,15 +42,18 @@ onMounted(async () => {
       name: data.name,
       email: data.email,
       role: data.role,
-      bio: '',
+      bio: data.bio || '',
+      phone: data.phone || '',
       avatar: null,
       skills: data.skills ? data.skills.split(',') : [],
+
       socials: {
-        github: '',
-        linkedin: '',
-        twitter: '',
-        website: ''
+        github: data.github || '',
+        linkedin: data.linkedin || '',
+        twitter: data.twitter || '',
+        website: data.website || ''
       },
+
       certifications: []
     };
 
@@ -103,6 +106,14 @@ const toggleEdit = async () => {
       await updateProfile(profile.value.user_id, {
         name: profile.value.name,
         skills: profile.value.skills.join(','),
+        bio: profile.value.bio,
+        phone: profile.value.phone,
+
+        // ✅ socials
+        github: profile.value.socials.github,
+        linkedin: profile.value.socials.linkedin,
+        twitter: profile.value.socials.twitter,
+        website: profile.value.socials.website,
       });
 
       console.log("Profile updated");
@@ -200,6 +211,24 @@ const toggleEdit = async () => {
                       v-model="profile.email"
                       type="email"
                       class="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl py-2 px-3 text-sm font-bold focus:outline-none focus:border-[var(--accent-color)] transition-all"
+                    />
+                  </div>
+
+                  <div class="flex flex-col gap-1">
+                    <span class="text-[10px] font-black uppercase text-[var(--text-muted)] tracking-widest">
+                      Phone Number
+                    </span>
+
+                    <div v-if="!isEditing" class="text-sm font-bold text-[var(--text-main)]">
+                      {{ profile.phone || 'Not provided' }}
+                    </div>
+
+                    <input 
+                      v-else 
+                      v-model="profile.phone"
+                      type="text"
+                      placeholder="Enter phone number"
+                      class="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl py-2 px-3 text-sm font-bold"
                     />
                   </div>
 

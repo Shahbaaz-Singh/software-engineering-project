@@ -111,6 +111,12 @@ const computedTeam = computed(() => {
     email: project.value.manager.email
   }];
 });
+
+const downloadBrief = () => {
+  if (!project.value?.file_path) return;
+  const baseUrl = import.meta.env.VITE_API_BASE_URL.replace('/api', '');
+  window.open(`${baseUrl}/uploads/${project.value.file_path}`, '_blank');
+};
 </script>
 
 <template>
@@ -213,20 +219,18 @@ const computedTeam = computed(() => {
                   <FileText class="h-5 w-5 text-[var(--accent-color)]" />
                   Project Assets
                 </h3>
-                <a 
-                  :href="`http://localhost:5000/api/uploads/${project.file_path}`" 
-                  target="_blank"
-                  class="flex items-center justify-between p-4 bg-violet-500/5 border border-violet-500/20 rounded-2xl hover:bg-violet-500/10 transition-all group/file"
+                <div 
+                  @click="downloadBrief" 
+                  class="flex items-center justify-between p-4 bg-violet-500/5 border border-violet-500/20 rounded-2xl hover:bg-violet-500/10 transition-all group/file cursor-pointer"
                 >
                   <div class="flex items-center gap-3">
                     <Download class="h-5 w-5 text-violet-400" />
                     <span class="text-[10px] font-black text-violet-200 uppercase tracking-widest">Download Brief</span>
                   </div>
                   <ArrowUpRight class="h-4 w-4 text-violet-400 opacity-0 group-hover/file:opacity-100 transition-all" />
-                </a>
+                </div>
               </div>
-            </div>
-          </Card>
+            </Card>
 
           <!-- Tooltip Card -->
           <Card class="p-6 bg-purple-500/5 border-purple-500/20 border-solid rounded-[2rem] border-2">

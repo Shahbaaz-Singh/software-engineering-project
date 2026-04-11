@@ -13,11 +13,15 @@ import {
   Smartphone,
   CheckCircle,
   TrendingUp,
-  CreditCard
+  CreditCard,
+  Github,
+  Linkedin,
+  Twitter,
+  MessageSquare
 } from 'lucide-vue-next';
 import { Button, Card, Avatar, Badge } from '../../components/ui';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
-import { authState } from '../../store/auth';
+import { authState, logout } from '../../store/auth';
 import { ref, onMounted } from 'vue';
 import { getUserProfile, updateUserProfile } from '../../services/clientService';
 import { getMyProjects } from '../../services/clientService'; // CHANGED: import to load completed projects
@@ -41,7 +45,10 @@ onMounted(async () => {
       location: userProfile.location || '',
       bio: userProfile.bio || '',
       website: userProfile.website || '',
-      phone: userProfile.phone || ''
+      phone: userProfile.phone || '',
+      github: userProfile.github || '',
+      linkedin: userProfile.linkedin || '',
+      twitter: userProfile.twitter || ''
     };
   } catch (err) {
     error.value = 'Failed to load profile';
@@ -79,6 +86,11 @@ const toggleEdit = () => {
     editableProfile.value = { ...profile.value };
   }
   isEditing.value = !isEditing.value;
+};
+
+const handleLogout = () => {
+  logout();
+  window.location.href = '/login';
 };
 </script>
 
@@ -170,6 +182,16 @@ const toggleEdit = () => {
                           </div>
                           <div class="h-3 w-3 rounded-full bg-[#5DEE92] shadow-[0_0_8px_#5DEE92]"></div>
                        </div>
+                       <div class="pt-6 border-t border-[var(--border-color)]/40">
+                          <Button 
+                            variant="outline" 
+                            @click="handleLogout"
+                            class="w-full rounded-2xl py-4 h-auto text-[10px] font-black uppercase tracking-widest border-2 border-red-500/20 text-red-500 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all flex items-center justify-center gap-3"
+                          >
+                            <LogOut class="h-4 w-4" />
+                            Secure Sign Out
+                          </Button>
+                       </div>
                     </div>
                  </div>
               </Card>
@@ -202,6 +224,43 @@ const toggleEdit = () => {
                        <p v-else class="text-sm font-medium text-[var(--text-muted)] leading-relaxed uppercase tracking-tight opacity-90 first-letter:text-4xl first-letter:font-black first-letter:text-[var(--accent-color)] first-letter:mr-2 first-letter:float-left">
                          {{ editableProfile.bio || 'Tell us about your company and creative vision...' }}
                        </p>
+                    </div>
+
+                    <!-- SOCIAL PRESENCE SECTION -->
+                    <div class="pt-8 border-t border-[var(--border-color)]/40 space-y-6">
+                       <h3 class="text-xs font-black text-[var(--text-main)] uppercase tracking-[0.2em] flex items-center gap-3">
+                          <MessageSquare class="h-4 w-4 text-[var(--accent-color)]" />
+                          Social Presence
+                       </h3>
+                       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                          <!-- GitHub -->
+                          <div class="p-4 bg-[var(--bg-main)]/50 rounded-2xl border border-[var(--border-color)] group/social hover:border-slate-700 transition-all">
+                             <div class="flex items-center gap-3 mb-3">
+                                <Github class="h-4 w-4 text-slate-400 group-hover/social:text-white transition-colors" />
+                                <span class="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest">GitHub</span>
+                             </div>
+                             <input v-if="isEditing" v-model="editableProfile.github" class="w-full bg-transparent border-none p-0 text-xs font-bold text-[var(--text-main)] focus:ring-0" placeholder="username" />
+                             <p v-else class="text-xs font-bold text-[var(--text-main)] truncate">{{ profile.github || 'Not linked' }}</p>
+                          </div>
+                          <!-- LinkedIn -->
+                          <div class="p-4 bg-[var(--bg-main)]/50 rounded-2xl border border-[var(--border-color)] group/social hover:border-blue-900 transition-all">
+                             <div class="flex items-center gap-3 mb-3">
+                                <Linkedin class="h-4 w-4 text-blue-400 group-hover/social:text-blue-300 transition-colors" />
+                                <span class="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest">LinkedIn</span>
+                             </div>
+                             <input v-if="isEditing" v-model="editableProfile.linkedin" class="w-full bg-transparent border-none p-0 text-xs font-bold text-[var(--text-main)] focus:ring-0" placeholder="profile URL" />
+                             <p v-else class="text-xs font-bold text-[var(--text-main)] truncate">{{ profile.linkedin || 'Not linked' }}</p>
+                          </div>
+                          <!-- Twitter -->
+                          <div class="p-4 bg-[var(--bg-main)]/50 rounded-2xl border border-[var(--border-color)] group/social hover:border-sky-900 transition-all">
+                             <div class="flex items-center gap-3 mb-3">
+                                <Twitter class="h-4 w-4 text-sky-400 group-hover/social:text-sky-300 transition-colors" />
+                                <span class="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest">Twitter / X</span>
+                             </div>
+                             <input v-if="isEditing" v-model="editableProfile.twitter" class="w-full bg-transparent border-none p-0 text-xs font-bold text-[var(--text-main)] focus:ring-0" placeholder="@handle" />
+                             <p v-else class="text-xs font-bold text-[var(--text-main)] truncate">{{ profile.twitter || 'Not linked' }}</p>
+                          </div>
+                       </div>
                     </div>
                  </div>
               </div>
