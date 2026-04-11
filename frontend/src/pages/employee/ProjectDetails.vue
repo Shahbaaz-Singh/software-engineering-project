@@ -56,7 +56,8 @@ const milestones = computed(() => {
     title: t.title,
     description: t.description,
     status: t.status?.toLowerCase(),
-    dueDate: t.due_date
+    dueDate: t.due_date,
+    hasUnreadFeedback: t.has_unread_feedback
   }));
 });
 
@@ -135,7 +136,11 @@ const handleFileUpload = (event) => {
             :milestones="milestones"
             :is-editable="true"
             @update-status="updateMilestoneStatus"
-          />
+          >
+            <template #indicator="{ milestone }">
+              <div v-if="milestone.hasUnreadFeedback" class="absolute -top-1 -right-1 h-3 w-3 bg-[#5DEE92] rounded-full border-2 border-[var(--bg-card)] shadow-[0_0_8px_#5DEE92]"></div>
+            </template>
+          </MilestoneList>
 
           <!-- FILES -->
           <Card>

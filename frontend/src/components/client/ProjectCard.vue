@@ -18,10 +18,14 @@ defineProps({
 const getStatusColor = (status) => {
   switch (status.toLowerCase()) {
     case 'ongoing':
+    case 'inprogress':
       return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
     case 'completed':
+    case 'done':
       return 'bg-[#5DEE92]/10 text-[#5DEE92] border-[#5DEE92]/20';
     case 'pending':
+    case 'todo':
+    case 'review':
       return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
     default:
       return 'bg-slate-500/10 text-slate-400 border-slate-500/20';

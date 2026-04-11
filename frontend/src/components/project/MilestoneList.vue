@@ -45,10 +45,11 @@ const handleStatusChange = (milestoneId, event) => {
         :key="milestone.id"
         class="p-6 flex items-start gap-4 hover:bg-[var(--bg-main)]/50 transition-colors group"
       >
-        <div class="mt-1">
+        <div class="mt-1 relative">
           <CheckCircle2 v-if="milestone.status === 'complete'" class="h-5 w-5 text-emerald-500" />
           <div v-else-if="milestone.status === 'inprogress'" class="h-5 w-5 rounded-full border-2 border-blue-500 border-t-transparent animate-spin"></div>
           <Circle v-else class="h-5 w-5 text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors" />
+          <slot name="indicator" :milestone="milestone" />
         </div>
         
         <div class="flex-1">

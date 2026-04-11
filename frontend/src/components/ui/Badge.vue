@@ -7,7 +7,7 @@ const props = defineProps({
   variant: {
     type: String,
     default: 'default',
-    validator: (v) => ['default', 'success', 'warning', 'danger', 'info'].includes(v)
+    validator: (v) => ['default', 'success', 'warning', 'danger', 'info', 'review'].includes(v)
   },
   class: String
 });
@@ -20,7 +20,8 @@ const classes = computed(() => {
     success: 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20',
     warning: 'bg-amber-500/10 text-amber-500 border border-amber-500/20',
     danger: 'bg-red-500/10 text-red-500 border border-red-500/20',
-    info: 'bg-[var(--accent-color)]/10 text-[var(--accent-color)] border border-[var(--accent-color)]/20'
+    info: 'bg-[var(--accent-color)]/10 text-[var(--accent-color)] border border-[var(--accent-color)]/20',
+    review: 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
   };
 
   return twMerge(clsx(base, variants[props.variant], props.class));
