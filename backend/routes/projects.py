@@ -51,7 +51,14 @@ def get_projects(current_user):
 
     # Optional filters
     if request.args.get("status"):
-        query = query.filter_by(status=request.args.get("status"))
+        status_map = {
+            "ongoing": "InProgress",
+            "completed": "Completed",
+            "pending": "Todo"
+        }
+        status_val = request.args.get("status")
+        status_val = status_map.get(status_val.lower(), status_val)
+        query = query.filter_by(status=status_val)
     if request.args.get("priority"):
         query = query.filter_by(priority=request.args.get("priority"))
     if request.args.get("manager_id"):
@@ -180,6 +187,7 @@ def get_project_tasks(current_user, project_id):
         "status": t.status,
         "hours": float(t.hours) if t.hours else None,
         "due_date": t.due_date.isoformat() if t.due_date else None,
+        "has_unread_feedback": any(not c.is_read for c in t.comments),
         "created_at": t.created_at.isoformat(),
         "assignee": {
             "user_id": t.assignee.user_id,

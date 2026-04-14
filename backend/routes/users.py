@@ -23,6 +23,8 @@ def serialize_user(u, include_private=False):
         "github": u.github,
         "linkedin": u.linkedin,
         "twitter": u.twitter,
+        "website": u.website,
+        "active_task_count": u.active_task_count,
         "created_at": u.created_at.isoformat()
     }
 

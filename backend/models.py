@@ -50,6 +50,11 @@ class User(db.Model):
     )
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+    @property
+    def active_task_count(self):
+        """Count of tasks assigned to this user that are not 'Done'."""
+        return sum(1 for task in self.assigned_tasks if task.status != 'Done')
+
     def __repr__(self):
         return f"<User {self.name}>"
 
@@ -181,6 +186,7 @@ class Comment(db.Model):
         lazy=True
     )
 
+    is_read = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):

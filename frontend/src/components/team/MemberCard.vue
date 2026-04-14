@@ -81,7 +81,10 @@ const getStatusIcon = (status) => {
               }"
             ></div>
           </div>
-          <h3 class="text-xl font-black text-[var(--text-main)] tracking-tight mb-1 group-hover:text-[var(--accent-color)] transition-colors">{{ member.name }}</h3>
+          <h3 class="text-xl font-black text-[var(--text-main)] tracking-tight mb-1 group-hover:text-[var(--accent-color)] transition-colors">
+            {{ member.name }}
+            <span v-if="member.active_task_count >= 3" title="High Workload" class="ml-1">⚠️</span>
+          </h3>
           <p class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] opacity-60">{{ member.role }}</p>
         </div>
 

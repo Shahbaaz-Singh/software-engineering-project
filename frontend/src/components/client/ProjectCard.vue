@@ -17,12 +17,16 @@ defineProps({
 
 // CHANGED: handle backend status values (Todo, InProgress, Completed, Blocked) alongside old ones
 const getStatusColor = (status) => {
-  switch (status) {
-    case 'InProgress':
+  switch (status.toLowerCase()) {
+    case 'ongoing':
+    case 'inprogress':
       return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
-    case 'Completed':
+    case 'completed':
+    case 'done':
       return 'bg-[#5DEE92]/10 text-[#5DEE92] border-[#5DEE92]/20';
-    case 'Todo':
+    case 'pending':
+    case 'todo':
+    case 'review':
       return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
     case 'Blocked':
       return 'bg-red-500/10 text-red-400 border-red-500/20';
