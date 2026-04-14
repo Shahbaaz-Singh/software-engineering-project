@@ -46,12 +46,16 @@ function authHeaders() {
  * @returns {Promise<any>}
  */
 async function apiFetch(url, options = {}) {
+  const headers = { ...authHeaders(), ...(options.headers || {}) };
+  
+  // If the body is FormData, the browser must set the Content-Type (with boundary)
+  if (options.body instanceof FormData) {
+    delete headers['Content-Type'];
+  }
+
   const response = await fetch(`${BASE_URL}${url}`, {
     ...options,
-    headers: {
-      ...authHeaders(),
-      ...(options.headers || {}),
-    },
+    headers
   });
 
   if (!response.ok) {
@@ -270,7 +274,7 @@ export async function getProjectComments(projectId) {
  * @returns {Promise<Object>} Created comment object
  */
 export async function addComment(projectId, message, taskId = null) {
-  return apiFetch(`/api/clients/project/${projectId}/comments`, {
+  return apiFetch(`/api/clients/project/${projectId}/comment`, { // CHANGED: backend POST is /comment not /comments
     method: 'POST',
     body: JSON.stringify({
       message,
