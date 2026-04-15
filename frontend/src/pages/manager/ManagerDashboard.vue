@@ -12,7 +12,6 @@ import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { StatCard, Button } from '../../components/ui';
 import RecentRequests from '../../components/dashboard/RecentRequests.vue';
 import ProjectProgress from '../../components/dashboard/ProjectProgress.vue';
-import ActivityFeed from '../../components/dashboard/ActivityFeed.vue';
 import CreateProjectModal from '../../components/projects/CreateProjectModal.vue';
 import { managerService } from '../../services/managerService';
 import { authState } from '../../store/auth';
@@ -22,10 +21,10 @@ const dashboardData = ref(null);
 const isLoading = ref(true);
 
 const iconMap = {
-  'Briefcase': Briefcase,
-  'Layers': Layers,
-  'MessageSquare': MessageSquare,
-  'Users': Users
+  'TotalProjects': Briefcase,
+  'ActiveProjects': Layers,
+  'PendingRequests': MessageSquare,
+  'TeamMembers': Users
 };
 
 onMounted(async () => {
@@ -108,9 +107,6 @@ onMounted(async () => {
             <div class="absolute -right-8 -top-8 h-32 w-32 bg-white/10 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700"></div>
             <div class="absolute -left-8 -bottom-8 h-24 w-24 bg-black/10 rounded-full blur-xl"></div>
           </div>
-
-          <!-- Activity Feed Section -->
-          <ActivityFeed :activities="dashboardData.activity_feed" />
         </div>
       </div>
     </template>

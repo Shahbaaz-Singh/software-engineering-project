@@ -1,5 +1,5 @@
 <script setup>
-import { Card } from '../ui';
+import { Card, Avatar } from '../ui';
 import { MoreHorizontal } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -44,9 +44,13 @@ const getProgressColor = (val) => {
 
         <div class="flex items-center justify-between">
           <div class="flex -space-x-2">
-            <div v-for="i in proj.team" :key="i" class="h-6 w-6 rounded-full border-2 border-[var(--bg-card)] bg-[var(--bg-main)] flex items-center justify-center text-[8px] font-bold text-[var(--text-muted)] transition-colors">
-              U{{ i }}
-            </div>
+            <Avatar 
+              v-for="member in proj.team" 
+              :key="member.id" 
+              :name="member.name" 
+              size="xs" 
+              class="border-2 border-[var(--bg-card)]"
+            />
           </div>
           <span class="text-xs font-bold text-[var(--text-main)] transition-colors">{{ proj.progress }}%</span>
         </div>

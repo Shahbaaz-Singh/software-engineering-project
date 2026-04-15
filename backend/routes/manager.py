@@ -45,50 +45,26 @@ def get_dashboard(current_user):
         total_tasks = len(p.tasks)
         completed_tasks = len([t for t in p.tasks if t.status == "Done"])
         progress = round((completed_tasks / total_tasks * 100), 1) if total_tasks > 0 else 0
+        
+        # Get team members assigned to tasks in this project
+        team_members = []
+        assigned_users = User.query.filter(User.user_id.in_([t.assigned_to for t in p.tasks if t.assigned_to])).all()
+        for u in assigned_users:
+            team_members.append({"id": u.user_id, "name": u.name})
+        
         project_progress.append({
             "id": p.project_id,
             "name": p.title,
             "progress": progress,
             "status": p.status,
-            "deadline": p.deadline.strftime("%b %d") if p.deadline else "No date"
+            "deadline": p.deadline.strftime("%b %d") if p.deadline else "No date",
+            "team": team_members
         })
-
-    # Activity Feed (Recent comments and project creations)
-    activities = []
-    
-    # Recent comments
-    recent_comments = Comment.query.order_by(Comment.created_at.desc()).limit(5).all()
-    for c in recent_comments:
-        activities.append({
-            "id": f"comment_{c.comment_id}",
-            "type": "comment",
-            "title": f"New Comment on {c.project.title if c.project else 'Project'}",
-            "description": f"{c.sender.name}: {c.message[:50]}...",
-            "timestamp": c.created_at.strftime("%H:%M %p"),
-            "icon_type": "message-square"
-        })
-
-    # Recent projects
-    recent_projects = Project.query.order_by(Project.created_at.desc()).limit(5).all()
-    for p in recent_projects:
-        activities.append({
-            "id": f"project_{p.project_id}",
-            "type": "project",
-            "title": f"New Project Request: {p.title}",
-            "description": f"From {p.client.name if p.client else 'Client'}",
-            "timestamp": p.created_at.strftime("%H:%M %p"),
-            "icon_type": "briefcase"
-        })
-
-    # Sort activities by timestamp (ignoring the exact time for this mock, but ideally we'd use raw datetime)
-    # For now, let's just return them
-    activities = activities[:8]
 
     return jsonify({
         "stats": stats,
         "recent_requests": recent_requests,
-        "project_progress": project_progress,
-        "activity_feed": activities
+        "project_progress": project_progress
     }), 200
 
 @manager_bp.route("/agency", methods=["GET"])
