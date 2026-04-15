@@ -28,6 +28,7 @@ class User(db.Model):
     industry = db.Column(db.String(100))
     location = db.Column(db.String(100))
     website = db.Column(db.String(200))
+    rating = db.Column(db.Float, default=5.0)
     managed_projects = db.relationship(
         "Project",
         foreign_keys="Project.manager_id",
@@ -70,6 +71,13 @@ class Agency(db.Model):
 
 
 
+# Association table for project team members
+project_team = db.Table(
+    "project_team",
+    db.Column("project_id", db.Integer, db.ForeignKey("projects.project_id"), primary_key=True),
+    db.Column("user_id", db.Integer, db.ForeignKey("users.user_id"), primary_key=True)
+)
+
 class Project(db.Model):
     __tablename__ = "projects"
 
@@ -102,11 +110,34 @@ class Project(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     completed_at = db.Column(db.DateTime)
 
-    tasks = db.relationship("Task", backref="project", lazy=True)
-    comments = db.relationship("Comment", backref="project", lazy=True)
+    tasks = db.relationship("Task", backref="project", lazy=True, cascade="all, delete-orphan")
+    comments = db.relationship("Comment", backref="project", lazy=True, cascade="all, delete-orphan")
+    milestones = db.relationship("Milestone", backref="project", lazy=True, cascade="all, delete-orphan")
+    
+    # Team members (Many-to-Many)
+    team = db.relationship("User", secondary=project_team, backref=db.backref("team_projects", lazy=True))
 
     def __repr__(self):
         return f"<Project {self.title}>"
+
+
+
+class Milestone(db.Model):
+    __tablename__ = "milestones"
+    milestone_id = db.Column(db.Integer, primary_key=True)
+    project_id = db.Column(db.Integer, db.ForeignKey("projects.project_id"), nullable=False, index=True)
+    title = db.Column(db.String(255), nullable=False)
+    description = db.Column(db.Text)
+    status = db.Column(
+        db.Enum('upcoming', 'in-progress', 'completed', name="milestone_status"),
+        nullable=False,
+        default='upcoming'
+    )
+    due_date = db.Column(db.Date)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<Milestone {self.title}>"
 
 
 

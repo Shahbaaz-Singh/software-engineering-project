@@ -15,6 +15,7 @@ def serialize_user(u, include_private=False):
         "is_freelancer": u.is_freelancer,
         "skills": u.skills,
         "bio": u.bio,
+        "rating": float(u.rating) if u.rating else 5.0,
         "phone": u.phone if include_private else None,
         "company": u.company,
         "industry": u.industry,
@@ -23,9 +24,14 @@ def serialize_user(u, include_private=False):
         "github": u.github,
         "linkedin": u.linkedin,
         "twitter": u.twitter,
-        "website": u.website,
         "active_task_count": u.active_task_count,
-        "created_at": u.created_at.isoformat()
+        "project_count": len(set(
+            [p.project_id for p in u.team_projects] + 
+            [p.project_id for p in u.managed_projects] + 
+            [t.project_id for t in u.assigned_tasks]
+        )),
+        "created_at": u.created_at.isoformat(),
+        "last_active": "Active now" # Mocking for now, could be derived from tasks/comments
     }
 
 

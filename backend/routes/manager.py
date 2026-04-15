@@ -15,8 +15,8 @@ def get_dashboard(current_user):
 
     # Stats logic
     total_projects = Project.query.count()
-    active_projects = Project.query.filter(Project.status.in_(["Todo", "InProgress"])).count()
-    pending_requests = Project.query.filter(Project.manager_id == None).count()
+    active_projects = Project.query.filter(Project.status == "InProgress").count()
+    pending_requests = Project.query.filter(Project.status == "Todo").count()
     team_members_count = User.query.filter(User.role.in_(["Employee", "Manager"])).count()
 
     stats = [
@@ -26,8 +26,8 @@ def get_dashboard(current_user):
         { "label": "Team Members", "value": str(team_members_count), "trend": "0%", "trendType": "neutral" },
     ]
 
-    # Recent Client Requests (manager_id is None)
-    recent_requests_objs = Project.query.filter(Project.manager_id == None).order_by(Project.created_at.desc()).limit(5).all()
+    # Recent Client Requests (all projects with Todo status)
+    recent_requests_objs = Project.query.filter(Project.status == "Todo").order_by(Project.created_at.desc()).limit(5).all()
     recent_requests = [{
         "id": p.project_id,
         "title": p.title,
@@ -45,50 +45,32 @@ def get_dashboard(current_user):
         total_tasks = len(p.tasks)
         completed_tasks = len([t for t in p.tasks if t.status == "Done"])
         progress = round((completed_tasks / total_tasks * 100), 1) if total_tasks > 0 else 0
+        
+        # Get team members assigned to tasks in this project
+        team_members = []
+        assigned_users = User.query.filter(User.user_id.in_([t.assigned_to for t in p.tasks if t.assigned_to])).all()
+        for u in assigned_users:
+            team_members.append({"id": u.user_id, "name": u.name})
+        
         project_progress.append({
             "id": p.project_id,
             "name": p.title,
             "progress": progress,
             "status": p.status,
-            "deadline": p.deadline.strftime("%b %d") if p.deadline else "No date"
+            "deadline": p.deadline.strftime("%b %d") if p.deadline else "No date",
+            "team": team_members
         })
 
-    # Activity Feed (Recent comments and project creations)
-    activities = []
-    
-    # Recent comments
-    recent_comments = Comment.query.order_by(Comment.created_at.desc()).limit(5).all()
-    for c in recent_comments:
-        activities.append({
-            "id": f"comment_{c.comment_id}",
-            "type": "comment",
-            "title": f"New Comment on {c.project.title if c.project else 'Project'}",
-            "description": f"{c.sender.name}: {c.message[:50]}...",
-            "timestamp": c.created_at.strftime("%H:%M %p"),
-            "icon_type": "message-square"
-        })
-
-    # Recent projects
-    recent_projects = Project.query.order_by(Project.created_at.desc()).limit(5).all()
-    for p in recent_projects:
-        activities.append({
-            "id": f"project_{p.project_id}",
-            "type": "project",
-            "title": f"New Project Request: {p.title}",
-            "description": f"From {p.client.name if p.client else 'Client'}",
-            "timestamp": p.created_at.strftime("%H:%M %p"),
-            "icon_type": "briefcase"
-        })
-
-    # Sort activities by timestamp (ignoring the exact time for this mock, but ideally we'd use raw datetime)
-    # For now, let's just return them
-    activities = activities[:8]
+    # Freelancer Availability (Top 3 freelancers)
+    from routes.users import serialize_user
+    freelancers_objs = User.query.filter_by(is_freelancer=True).limit(3).all()
+    freelancers = [serialize_user(f) for f in freelancers_objs]
 
     return jsonify({
         "stats": stats,
         "recent_requests": recent_requests,
         "project_progress": project_progress,
-        "activity_feed": activities
+        "freelancers": freelancers
     }), 200
 
 @manager_bp.route("/agency", methods=["GET"])

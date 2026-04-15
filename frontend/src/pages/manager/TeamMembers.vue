@@ -36,21 +36,24 @@ const fetchTeam = async () => {
     teamMembers.value = data.map(u => ({
       id: u.user_id,
       name: u.name,
+      email: u.email,
       role: u.role === 'CEO' ? 'Executive' : (u.role === 'Manager' ? 'Ops Manager' : 'Specialist'),
-      status: 'Working', // Simplified mock for status
-      projectsCount: u.skills ? u.skills.split(',').length : 1, // Mock projects based on skills length
-      xp: 'Pro'
+      status: (u.active_task_count > 0 || u.project_count > 0) ? 'Working' : 'Free',
+      projectsCount: u.project_count || 0,
+      xp: u.project_count > 5 ? 'Elite' : (u.project_count > 2 ? 'Pro' : 'Junior'),
+      last_active: u.last_active,
+      skills: u.skills ? u.skills.split(',') : []
     }));
     
     const total = teamMembers.value.length;
     const working = teamMembers.value.filter(m => m.status === 'Working').length;
-    const benched = total - working;
+    const free = teamMembers.value.filter(m => m.status === 'Free').length;
     const workingPercent = total > 0 ? Math.round((working / total) * 100) : 0;
     
     stats.value[0].value = total.toString();
     stats.value[1].value = working.toString();
     stats.value[1].trend = `${workingPercent}%`;
-    stats.value[2].value = benched.toString();
+    stats.value[2].value = free.toString();
   } catch (error) {
     console.error('Failed to fetch team members', error);
   } finally {

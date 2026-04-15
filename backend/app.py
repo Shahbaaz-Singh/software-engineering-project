@@ -9,7 +9,7 @@ app.config.from_object(Config)
 db.init_app(app)
 
 # Configure CORS more explicitly to avoid issues with preflight requests
-CORS(app, resources={r"/api/*": {"origins": "*"}}, supports_credentials=True)
+CORS(app, resources={r"/api/*": {"origins": ["http://localhost:5173", "http://localhost:5174"]}}, supports_credentials=True)
 
 # Register blueprints
 from routes.auth import auth_bp

@@ -50,20 +50,20 @@ const emit = defineEmits(['close']);
 
           <div class="w-full space-y-4 pt-6 border-t border-[var(--border-color)]">
             <div class="flex items-center gap-3 text-[var(--text-muted)] group">
-              <Mail class="h-4 w-4 group-hover:text-[var(--accent-color)] transition-colors" />
-              <span class="text-xs font-bold truncate">hello@{{ member.name.toLowerCase().replace(' ', '') }}.dev</span>
+              <Mail class="h-4 w-4 group-hover:text-[var(--accent-color)] transition-colors flex-shrink-0" />
+              <span class="text-xs font-bold truncate">{{ member.email || 'no-email@agency.com' }}</span>
             </div>
             <div class="flex items-center gap-3 text-[var(--text-muted)] group">
-              <MapPin class="h-4 w-4 group-hover:text-[var(--accent-color)] transition-colors" />
-              <span class="text-xs font-bold">Bangalore, India</span>
+              <MapPin class="h-4 w-4 group-hover:text-[var(--accent-color)] transition-colors flex-shrink-0" />
+              <span class="text-xs font-bold">{{ member.location || 'Remote' }}</span>
             </div>
           </div>
 
           <div class="flex gap-4 mt-8">
-            <button class="p-3 rounded-2xl bg-white border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--accent-color)] transition-all">
+            <button v-if="member.github" class="p-3 rounded-2xl bg-white border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--accent-color)] transition-all">
               <Github class="h-5 w-5" />
             </button>
-            <button class="p-3 rounded-2xl bg-white border border-[var(--border-color)] text-[var(--text-muted)] hover:text-blue-600 transition-all">
+            <button v-if="member.linkedin" class="p-3 rounded-2xl bg-white border border-[var(--border-color)] text-[var(--text-muted)] hover:text-blue-600 transition-all">
               <Linkedin class="h-5 w-5" />
             </button>
           </div>
@@ -77,19 +77,19 @@ const emit = defineEmits(['close']);
               Manifesto
             </h3>
             <p class="text-[var(--text-main)] leading-relaxed font-medium italic">
-              "Building high-impact digital experiences with a focus on minimalist aesthetics and flawless interaction design. I believe in code that tells a story."
+              "{{ member.bio || 'This member has not yet written a biography. They are likely too busy shipping amazing features for our clients.' }}"
             </p>
           </section>
 
-          <section>
+          <section v-if="member.skills && member.skills.length">
             <h3 class="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] mb-4">Skill Stack</h3>
             <div class="flex flex-wrap gap-2">
               <span 
-                v-for="skill in ['Vue 3', 'Tailwind CSS', 'Figma', 'Node.js', 'Go', 'Docker']" 
+                v-for="skill in member.skills" 
                 :key="skill"
                 class="px-4 py-1.5 rounded-full bg-[var(--bg-main)] border border-[var(--border-color)] text-[10px] font-black uppercase tracking-wider text-[var(--text-muted)]"
               >
-                {{ skill }}
+                {{ skill.trim() }}
               </span>
             </div>
           </section>
@@ -98,21 +98,21 @@ const emit = defineEmits(['close']);
              <h3 class="text-[10px] font-black uppercase tracking-[0.2em] text-[var(--text-muted)] mb-4">Combat Record</h3>
              <div class="grid grid-cols-1 gap-4">
                 <div class="flex items-start gap-4 p-4 rounded-3xl bg-[var(--bg-main)] border border-[var(--border-color)]">
-                   <div class="p-2 bg-white rounded-xl">
+                   <div class="p-2 bg-white rounded-xl shadow-sm">
                       <Layers class="h-4 w-4 text-violet-500" />
                    </div>
                    <div>
-                      <h4 class="text-sm font-black text-[var(--text-main)]">Active Projects</h4>
-                      <p class="text-xs text-[var(--text-muted)] font-bold">Currently handling {{ member.projectsCount }} high-stakes projects.</p>
+                      <h4 class="text-sm font-black text-[var(--text-main)]">Active Deployments</h4>
+                      <p class="text-xs text-[var(--text-muted)] font-bold">Currently handling {{ member.projectsCount }} assigned projects.</p>
                    </div>
                 </div>
                 <div class="flex items-start gap-4 p-4 rounded-3xl bg-[var(--bg-main)] border border-[var(--border-color)]">
-                   <div class="p-2 bg-white rounded-xl">
+                   <div class="p-2 bg-white rounded-xl shadow-sm">
                       <Award class="h-4 w-4 text-amber-500" />
                    </div>
                    <div>
                       <h4 class="text-sm font-black text-[var(--text-main)]">Seniority Level</h4>
-                      <p class="text-xs text-[var(--text-muted)] font-bold">Legendary contributor since 2024.</p>
+                      <p class="text-xs text-[var(--text-muted)] font-bold">{{ member.xp }}-level contributor at the agency.</p>
                    </div>
                 </div>
              </div>
@@ -120,7 +120,7 @@ const emit = defineEmits(['close']);
 
           <div class="pt-6">
             <Button class="w-full bg-[var(--accent-color)] h-14 rounded-2xl font-black uppercase tracking-widest text-[10px] shadow-xl shadow-[var(--accent-color)]/20">
-              Direct Message
+              Message {{ member.name.split(' ')[0] }}
             </Button>
           </div>
         </div>
