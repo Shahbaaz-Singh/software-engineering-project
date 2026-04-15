@@ -15,9 +15,18 @@ const isProfileOpen = ref(false);
 
 // Search State
 const searchInput = ref('');
+const searchInputRef = ref(null);
 const searchResults = ref({ projects: [], clients: [], team: [] });
 const showSearchResults = ref(false);
 const isSearching = ref(false);
+
+// Shortcut Handler
+const handleShortcut = (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.code === 'KeyK') {
+    e.preventDefault();
+    searchInputRef.value?.focus();
+  }
+};
 
 let debounceTimer = null;
 const handleSearch = () => {
@@ -69,6 +78,13 @@ onMounted(() => {
     isDark.value = true;
     document.documentElement.classList.add('dark');
   }
+  
+  window.addEventListener('keydown', handleShortcut);
+});
+
+import { onUnmounted } from 'vue';
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleShortcut);
 });
 
 defineEmits(['open-sidebar']);
@@ -86,13 +102,19 @@ defineEmits(['open-sidebar']);
       <div class="hidden md:flex items-center relative group">
         <Search class="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)] group-focus-within:text-[var(--accent-color)] transition-colors" />
         <input 
+          ref="searchInputRef"
           v-model="searchInput"
           @input="handleSearch"
           @focus="searchInput.length > 0 && (showSearchResults = true)"
           type="text" 
           placeholder="Search for projects, clients..." 
-          class="pl-10 pr-4 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-sm w-64 lg:w-96 focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]/20 focus:border-[var(--accent-color)] transition-all text-[var(--text-main)]"
+          class="pl-10 pr-12 py-2 bg-[var(--bg-main)] border border-[var(--border-color)] rounded-lg text-sm w-64 lg:w-96 focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]/20 focus:border-[var(--accent-color)] transition-all text-[var(--text-main)]"
         />
+        
+        <!-- Shortcut Indicator -->
+        <div class="absolute right-3 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1 px-1.5 py-0.5 border border-[var(--border-color)] rounded bg-[var(--bg-card)] text-[10px] text-[var(--text-muted)] font-black uppercase tracking-tighter">
+          <span class="text-[8px]">⌘</span>K
+        </div>
 
         <!-- Search Results Dropdown -->
         <div v-if="showSearchResults && (searchResults.projects.length || searchResults.clients.length || searchResults.team.length)" 
