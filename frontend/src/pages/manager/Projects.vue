@@ -27,9 +27,8 @@ const stats = ref([
 ]);
 
 const categories = [
-  { label: 'All Projects', value: 'all' },
+  { label: 'All Operations', value: 'all' },
   { label: 'In Progress', value: 'InProgress' },
-  { label: 'Todo', value: 'Todo' },
   { label: 'Completed', value: 'Completed' },
   { label: 'Blocked', value: 'Blocked' },
 ];
@@ -40,25 +39,28 @@ const isLoading = ref(true);
 const fetchProjects = async () => {
   try {
     const data = await managerService.getAllProjects();
-    projects.value = data.map(p => ({
+    // Only show InProgress, Completed, or Blocked on the Projects page
+    const projectData = data.filter(p => p.status !== 'Todo');
+    
+    projects.value = projectData.map(p => ({
       id: p.project_id,
       name: p.title,
       client: p.client?.name || 'Unknown',
       status: p.status,
       progress: p.status === 'Completed' ? 100 : (p.status === 'InProgress' ? 50 : 10),
       deadline: p.deadline ? new Date(p.deadline).toLocaleDateString() : 'No Deadline',
-      team: p.manager ? [p.manager.name] : ['Unassigned']
+      team: p.team && p.team.length > 0 ? p.team.map(m => m.name) : (p.manager ? [p.manager.name] : ['Unassigned'])
     }));
 
     // Update stats based on fetched projects
     const total = projects.value.length;
-    const completed = data.filter(p => p.status === 'Completed').length;
-    const active = data.filter(p => p.status === 'InProgress').length;
+    const completed = projectData.filter(p => p.status === 'Completed').length;
+    const active = projectData.filter(p => p.status === 'InProgress').length;
     const completionRate = total ? Math.round((completed / total) * 100) : 0;
     
     stats.value[0].value = active.toString();
     stats.value[1].value = `${completionRate}%`;
-    stats.value[2].value = data.reduce((acc, p) => acc + (p.task_count || 0), 0).toString();
+    stats.value[2].value = projectData.reduce((acc, p) => acc + (p.task_count || 0), 0).toString();
   } catch (error) {
     console.error('Failed to fetch projects', error);
   } finally {
@@ -72,7 +74,8 @@ const filteredProjects = computed(() => {
   let filtered = projects.value;
   
   if (activeFilter.value !== 'all') {
-    filtered = filtered.filter(p => p.status.toLowerCase() === activeFilter.value);
+    // Exact match for the status value from categories
+    filtered = filtered.filter(p => p.status === activeFilter.value);
   }
   
   if (searchQuery.value) {

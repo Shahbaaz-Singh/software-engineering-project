@@ -63,7 +63,7 @@ export const managerService = {
 
   getPendingRequests: async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/projects/?unassigned=true`, {
+      const response = await fetch(`${API_BASE_URL}/projects/?status=pending`, {
         headers: getAuthHeaders()
       });
       if (!response.ok) throw new Error('Failed to fetch pending requests');
@@ -98,6 +98,20 @@ export const managerService = {
       return await response.json();
     } catch (error) {
       console.error('Error updating project:', error);
+      throw error;
+    }
+  },
+  
+  deleteProject: async (id) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/projects/${id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      if (!response.ok) throw new Error('Failed to delete project');
+      return await response.json();
+    } catch (error) {
+      console.error('Error deleting project:', error);
       throw error;
     }
   },
@@ -167,6 +181,81 @@ export const managerService = {
       return await response.json();
     } catch (error) {
       console.error('Search error:', error);
+      throw error;
+    }
+  },
+
+  // Team Management
+  addTeamMember: async (projectId, userId) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/projects/${projectId}/team`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ user_id: userId })
+      });
+      if (!response.ok) throw new Error('Failed to add team member');
+      return await response.json();
+    } catch (error) {
+      console.error('Error adding team member:', error);
+      throw error;
+    }
+  },
+
+  removeTeamMember: async (projectId, userId) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/projects/${projectId}/team/${userId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      if (!response.ok) throw new Error('Failed to remove team member');
+      return await response.json();
+    } catch (error) {
+      console.error('Error removing team member:', error);
+      throw error;
+    }
+  },
+
+  // Milestone Management
+  addMilestone: async (projectId, data) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/projects/${projectId}/milestones`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) throw new Error('Failed to add milestone');
+      return await response.json();
+    } catch (error) {
+      console.error('Error adding milestone:', error);
+      throw error;
+    }
+  },
+
+  updateMilestone: async (milestoneId, data) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/projects/milestones/${milestoneId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) throw new Error('Failed to update milestone');
+      return await response.json();
+    } catch (error) {
+      console.error('Error updating milestone:', error);
+      throw error;
+    }
+  },
+
+  deleteMilestone: async (milestoneId) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/projects/milestones/${milestoneId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      if (!response.ok) throw new Error('Failed to delete milestone');
+      return await response.json();
+    } catch (error) {
+      console.error('Error deleting milestone:', error);
       throw error;
     }
   }

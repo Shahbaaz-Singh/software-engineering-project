@@ -14,11 +14,9 @@ const activeFilter = ref('all');
 const isLoading = ref(true);
 
 const filters = [
-  { label: 'All Requests', value: 'all' },
-  { label: 'Pending', value: 'Todo' },
-  { label: 'In Progress', value: 'InProgress' },
-  { label: 'Completed', value: 'Completed' },
-  { label: 'Blocked', value: 'Blocked' },
+  { label: 'All Pending', value: 'all' },
+  { label: 'Urgent', value: 'High' },
+  { label: 'Needs Review', value: 'Medium' }
 ];
 
 const requests = ref([]);
@@ -51,7 +49,8 @@ const filteredRequests = computed(() => {
   let filtered = requests.value;
   
   if (activeFilter.value !== 'all') {
-    filtered = filtered.filter(req => req.status === activeFilter.value);
+    // Filter by priority since we're already only showing Todo/Pending status
+    filtered = filtered.filter(req => req.priority === activeFilter.value);
   }
   
   if (searchQuery.value) {

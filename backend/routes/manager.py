@@ -15,8 +15,8 @@ def get_dashboard(current_user):
 
     # Stats logic
     total_projects = Project.query.count()
-    active_projects = Project.query.filter(Project.status.in_(["Todo", "InProgress"])).count()
-    pending_requests = Project.query.filter(Project.manager_id == None).count()
+    active_projects = Project.query.filter(Project.status == "InProgress").count()
+    pending_requests = Project.query.filter(Project.status == "Todo").count()
     team_members_count = User.query.filter(User.role.in_(["Employee", "Manager"])).count()
 
     stats = [
@@ -26,8 +26,8 @@ def get_dashboard(current_user):
         { "label": "Team Members", "value": str(team_members_count), "trend": "0%", "trendType": "neutral" },
     ]
 
-    # Recent Client Requests (manager_id is None)
-    recent_requests_objs = Project.query.filter(Project.manager_id == None).order_by(Project.created_at.desc()).limit(5).all()
+    # Recent Client Requests (all projects with Todo status)
+    recent_requests_objs = Project.query.filter(Project.status == "Todo").order_by(Project.created_at.desc()).limit(5).all()
     recent_requests = [{
         "id": p.project_id,
         "title": p.title,
@@ -61,10 +61,16 @@ def get_dashboard(current_user):
             "team": team_members
         })
 
+    # Freelancer Availability (Top 3 freelancers)
+    from routes.users import serialize_user
+    freelancers_objs = User.query.filter_by(is_freelancer=True).limit(3).all()
+    freelancers = [serialize_user(f) for f in freelancers_objs]
+
     return jsonify({
         "stats": stats,
         "recent_requests": recent_requests,
-        "project_progress": project_progress
+        "project_progress": project_progress,
+        "freelancers": freelancers
     }), 200
 
 @manager_bp.route("/agency", methods=["GET"])

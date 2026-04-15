@@ -36,17 +36,22 @@ const fetchFreelancers = async () => {
     freelancers.value = data.map(u => ({
       id: u.user_id,
       name: u.name,
+      email: u.email,
       role: u.skills || 'Freelancer',
-      status: 'Working', // Simplified mock
-      projectsCount: 1, // Mock
-      xp: 'Expert',
-      rate: '$50/hr'
+      status: (u.active_task_count > 0 || u.project_count > 0) ? 'Working' : 'Free',
+      projectsCount: u.project_count || 0,
+      xp: u.project_count > 5 ? 'Senior' : (u.project_count > 2 ? 'Mid' : 'Entry'),
+      rate: u.company || 'N/A', 
+      skills: u.skills ? u.skills.split(',') : [],
+      rating: u.rating || 5.0
     }));
     
     const total = freelancers.value.length;
     const active = freelancers.value.filter(f => f.status === 'Working').length;
+    const avgRating = total > 0 ? (freelancers.value.reduce((acc, f) => acc + f.rating, 0) / total).toFixed(1) : '5.0';
     
     stats.value[0].value = total.toString();
+    stats.value[1].value = avgRating;
     stats.value[2].value = active.toString();
   } catch (error) {
     console.error('Failed to fetch freelancers', error);

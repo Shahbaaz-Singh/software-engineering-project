@@ -12,6 +12,7 @@ import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { StatCard, Button } from '../../components/ui';
 import RecentRequests from '../../components/dashboard/RecentRequests.vue';
 import ProjectProgress from '../../components/dashboard/ProjectProgress.vue';
+import FreelancerStatus from '../../components/dashboard/FreelancerStatus.vue';
 import CreateProjectModal from '../../components/projects/CreateProjectModal.vue';
 import { managerService } from '../../services/managerService';
 import { authState } from '../../store/auth';
@@ -27,7 +28,7 @@ const iconMap = {
   'TeamMembers': Users
 };
 
-onMounted(async () => {
+const loadDashboard = async () => {
   try {
     const data = await managerService.getDashboardData();
     // Map icon strings to actual components
@@ -41,7 +42,9 @@ onMounted(async () => {
   } finally {
     isLoading.value = false;
   }
-});
+};
+
+onMounted(loadDashboard);
 </script>
 
 <template>
@@ -63,7 +66,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <CreateProjectModal @project-created="onMounted" :isOpen="isCreateModalOpen" @close="isCreateModalOpen = false" />
+    <CreateProjectModal @project-created="loadDashboard" :isOpen="isCreateModalOpen" @close="isCreateModalOpen = false" />
 
     <!-- Loading State -->
     <div v-if="isLoading" class="flex justify-center items-center py-20">
@@ -85,7 +88,7 @@ onMounted(async () => {
         <!-- Left & Center Column (spans 2) -->
         <div class="lg:col-span-2 space-y-6 lg:space-y-8">
           <!-- Recent Requests Section -->
-          <RecentRequests :requests="dashboardData.recent_requests" />
+          <RecentRequests :requests="dashboardData.recent_requests" @refresh="loadDashboard" />
           
           <!-- Project Progress Section -->
           <ProjectProgress :projects="dashboardData.project_progress" class="transition-colors" />
@@ -93,6 +96,9 @@ onMounted(async () => {
 
         <!-- Right Column -->
         <div class="space-y-6 lg:space-y-8">
+          <!-- Freelancer Availability -->
+          <FreelancerStatus :freelancers="dashboardData.freelancers" />
+
           <!-- Quick Actions Card (Extra UI piece) -->
           <div class="bg-[var(--accent-color)] rounded-xl p-6 text-white shadow-lg shadow-[var(--accent-color)]/20 overflow-hidden relative group">
             <div class="relative z-10">

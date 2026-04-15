@@ -28,26 +28,38 @@ with app.app_context():
             name="Vikram Malhotra",
             email="ceo@creativecloud.com",
             password=generate_password_hash("password123"),
-            role="CEO"
+            role="CEO",
+            rating=5.0
         )
         manager = User(
             name="Arjun Sharma",
             email="manager@creativecloud.com",
             password=generate_password_hash("password123"),
-            role="Manager"
+            role="Manager",
+            rating=4.8,
+            location="Bengaluru, India"
         )
         employee = User(
             name="Rohan Verma",
             email="employee@creativecloud.com",
             password=generate_password_hash("password123"),
-            role="Employee"
+            role="Employee",
+            skills="Vue 3, Tailwind, Node.js",
+            bio="Full-stack developer with a passion for clean code and responsive design.",
+            rating=4.9,
+            location="Mumbai, India"
         )
         freelancer = User(
             name="Naval Ravikant",
             email="freelancer@creativecloud.com",
             password=generate_password_hash("password123"),
             role="Employee",
-            is_freelancer=True
+            is_freelancer=True,
+            skills="Architecture, Strategy, Angel Investing",
+            bio="Specialist in high-level system architecture and early-stage strategy.",
+            rating=4.7,
+            location="Remote",
+            company="AirChat"
         )
         client = User(
             name="Priya Singh",
@@ -58,7 +70,7 @@ with app.app_context():
         
         db.session.add_all([ceo, manager, employee, freelancer, client])
         db.session.commit()
-        print("Successfully seeded dummy users (CEO, Manager, Employee, Freelancer, Client) into standard DB schema.")
+        print("Successfully seeded dummy users with ratings and profiles.")
     else:
         print("Database already contains users. Skipping seed.")
 

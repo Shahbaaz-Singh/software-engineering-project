@@ -6,7 +6,8 @@ import {
   ExternalLink,
   Zap,
   Coffee,
-  Moon
+  Moon,
+  Star
 } from 'lucide-vue-next';
 import { Card, Badge, Avatar } from '../ui';
 
@@ -97,6 +98,11 @@ const getStatusIcon = (status) => {
           <div class="bg-[var(--bg-main)]/50 p-3 rounded-2xl border border-[var(--border-color)]/50 text-center">
             <p class="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-tighter mb-1">XP</p>
             <p class="text-lg font-black text-[var(--text-main)]">{{ member.xp || 'N/A' }}</p>
+          </div>
+          <div v-if="member.rating" class="col-span-2 bg-amber-500/5 p-3 rounded-2xl border border-amber-500/10 text-center flex items-center justify-center gap-2">
+            <Star class="h-3 w-3 text-amber-500 fill-amber-500" />
+            <span class="text-sm font-black text-[var(--text-main)]">{{ member.rating }}</span>
+            <span class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Rating</span>
           </div>
         </div>
 
