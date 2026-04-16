@@ -187,7 +187,7 @@ const goBack = () => {
             <div class="flex items-center justify-between px-2">
                <div class="flex items-center gap-2">
                  <Activity class="h-6 w-6 text-violet-500" />
-                 <h3 class="text-2xl font-black text-[var(--text-main)] tracking-tight">Recent <span class="text-violet-500">Hustle</span></h3>
+                 <h3 class="text-2xl font-black text-[var(--text-main)] tracking-tight">Recent <span class="text-violet-500">Activity</span></h3>
                </div>
                <button class="text-xs font-black text-[var(--accent-color)] uppercase tracking-widest hover:opacity-70 transition-opacity">View All</button>
             </div>
@@ -214,7 +214,7 @@ const goBack = () => {
              <div class="flex items-center justify-between px-2">
                 <h3 class="text-xl font-black text-[var(--text-main)] tracking-tight flex items-center gap-2">
                    <Users class="h-5 w-5 text-[var(--accent-color)]" />
-                   The <span class="text-[var(--accent-color)]">Squad</span>
+                   The <span class="text-[var(--accent-color)]">Team</span>
                 </h3>
                 <span class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">{{ project.team.length }} Members</span>
              </div>
@@ -241,7 +241,7 @@ const goBack = () => {
              </div>
              
              <Button class="w-full h-14 bg-[var(--bg-main)] hover:bg-[var(--accent-color)] border-2 border-[var(--border-color)] text-[var(--text-main)] hover:text-white hover:border-transparent transition-all duration-500 rounded-[2rem] font-black uppercase text-[10px] tracking-widest">
-                Add To Squad
+                Add Team Member
              </Button>
           </div>
 
@@ -251,8 +251,8 @@ const goBack = () => {
                 <Trophy class="h-8 w-8 opacity-50" />
                 <Badge variant="default" class="bg-white/20 text-white border-none font-black text-[9px] uppercase tracking-widest">Stage 4 / 5</Badge>
              </div>
-             <h4 class="text-2xl font-black tracking-tighter mb-2">Final Push! 🚀</h4>
-             <p class="text-white/70 text-sm font-medium leading-relaxed mb-6">You're currently in the Visual Identity phase. One more step to the finish line.</p>
+             <h4 class="text-2xl font-black tracking-tighter mb-2">Final Phase 🚀</h4>
+             <p class="text-white/70 text-sm font-medium leading-relaxed mb-6">You are currently in the Visual Identity phase. One step remaining until project completion.</p>
              <div class="space-y-2">
                 <div class="flex justify-between text-[10px] font-black uppercase tracking-widest opacity-60">
                    <span>Project Goal</span>
