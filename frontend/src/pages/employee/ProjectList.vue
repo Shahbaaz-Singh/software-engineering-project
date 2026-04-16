@@ -91,9 +91,18 @@ const tabs = ['all', 'in progress', 'review', 'pending', 'completed'];
         </div>
       </div>
 
-      <!-- Project Grid -->
-      <div v-if="filteredProjects.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <ProjectCard v-for="project in filteredProjects" :key="project.id" :project="project" />
+      <!-- Project Grid / List -->
+      <div 
+        v-if="filteredProjects.length > 0"
+        :class="viewMode === 'grid' 
+          ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6' 
+          : 'flex flex-col gap-4'"
+      >
+        <ProjectCard 
+          v-for="project in filteredProjects" 
+          :key="project.id" 
+          :project="project" 
+        />
       </div>
 
       <!-- Empty State -->
