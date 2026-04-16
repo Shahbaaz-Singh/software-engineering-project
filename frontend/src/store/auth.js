@@ -3,31 +3,36 @@ import { reactive, watch } from 'vue';
 // Initialize role from localStorage or default to 'manager'
 const savedRole = localStorage.getItem('user-role') || 'manager';
 const savedIsLoggedIn = localStorage.getItem('is-logged-in') === 'true';
+const savedStatus = localStorage.getItem('user-status') || 'Active';
 
 export const dummyUsers = {
   manager: {
     name: 'Arjun Sharma',
     role: 'manager',
     email: 'manager@creativecloud.ai',
-    avatar: 'AS'
+    avatar: 'AS',
+    status: 'Active'
   },
   employee: {
     name: 'Rohan Verma',
     role: 'employee',
     email: 'employee@creativecloud.ai',
-    avatar: 'RV'
+    avatar: 'RV',
+    status: 'Active'
   },
   client: {
     name: 'Priya Singh',
     role: 'client',
     email: 'client@creativecloud.ai',
-    avatar: 'PS'
+    avatar: 'PS',
+    status: 'Active'
   },
   ceo: {
     name: 'Vikram Malhotra',
     role: 'ceo',
     email: 'ceo@creativecloud.ai',
-    avatar: 'VM'
+    avatar: 'VM',
+    status: 'Active'
   }
 };
 
@@ -37,7 +42,10 @@ const getRegisteredUsers = () => {
 };
 
 export const authState = reactive({
-  user: dummyUsers[savedRole] || dummyUsers.manager,
+  user: {
+  ...(dummyUsers[savedRole] || dummyUsers.manager),
+  status: savedStatus
+},
   isLoggedIn: savedIsLoggedIn
 });
 
@@ -50,8 +58,12 @@ watch(() => authState.isLoggedIn, (val) => {
   localStorage.setItem('is-logged-in', val);
 });
 
+watch(() => authState.user.status, (status) => {
+  localStorage.setItem('user-status', status);
+});
+
 export const login = (role) => {
-  authState.user = dummyUsers[role];
+  authState.user = { ...dummyUsers[role] };
   authState.isLoggedIn = true;
 };
 
@@ -59,7 +71,7 @@ export const loginWithCredentials = (email, password) => {
   // Check dummy users
   const dummyUser = Object.values(dummyUsers).find(u => u.email === email);
   if (dummyUser && password === 'password123') {
-    authState.user = dummyUser;
+    authState.user = { ...dummyUser };
     authState.isLoggedIn = true;
     return true;
   }
@@ -70,9 +82,10 @@ export const loginWithCredentials = (email, password) => {
   if (regUser) {
     authState.user = {
       name: regUser.name,
-      role: regUser.role || 'client', // Default to client for new signups
+      role: regUser.role || 'client',
       email: regUser.email,
-      avatar: regUser.name.split(' ').map(n => n[0]).join('').toUpperCase()
+      avatar: regUser.name.split(' ').map(n => n[0]).join('').toUpperCase(),
+      status: 'Active'
     };
     authState.isLoggedIn = true;
     return true;
@@ -95,5 +108,5 @@ export const logout = () => {
 };
 
 export const setRole = (role) => {
-  authState.user = dummyUsers[role];
+  authState.user = { ...dummyUsers[role] };
 };

@@ -136,7 +136,20 @@ defineEmits(['close']);
             {{ authState.user.avatar }}
           </div>
           <div class="flex-1 min-w-0">
-            <p class="text-sm font-semibold text-[var(--text-main)] truncate">{{ authState.user.name }}</p>
+          <div class="flex items-center gap-2">
+            <span 
+              :class="[
+                'h-2.5 w-2.5 rounded-full',
+                authState.user.status === 'Active' ? 'bg-green-500' :
+                authState.user.status === 'On Leave' ? 'bg-yellow-500' :
+                'bg-gray-400'
+              ]"
+            ></span>
+
+            <p class="text-sm font-semibold text-[var(--text-main)] truncate">
+              {{ authState.user.name }}
+            </p>
+          </div>
             <p class="text-xs text-[var(--text-muted)] truncate capitalize">{{ authState.user.role }}</p>
           </div>
         </div>

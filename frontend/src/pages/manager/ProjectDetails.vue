@@ -32,10 +32,10 @@ const project = ref({
   deadline: 'Mar 25, 2026',
   startedDate: 'Feb 10, 2026',
   team: [
-    { name: 'Aditi Sharma', role: 'Lead Designer', avatar: 'AS' },
-    { name: 'Rohan Mehra', role: 'UX Researcher', avatar: 'RM' },
-    { name: 'Chaitanya Reddy', role: 'Illustrator', avatar: 'CR' },
-    { name: 'Divya Nair', role: 'Branding Strategist', avatar: 'DN' }
+    { name: 'Aditi Sharma', role: 'Lead Designer', avatar: 'AS', status: 'Active' },
+    { name: 'Rohan Mehra', role: 'UX Researcher', avatar: 'RM', status: 'On Leave' },
+    { name: 'Chaitanya Reddy', role: 'Illustrator', avatar: 'CR', status: 'Offline' },
+    { name: 'Divya Nair', role: 'Branding Strategist', avatar: 'DN', status: 'Active' }
   ],
   milestones: [
     { title: 'Brand Discovery', status: 'completed', date: 'Feb 15' },
@@ -228,7 +228,20 @@ const goBack = () => {
                    <div class="flex items-center gap-4">
                       <Avatar :name="member.name" size="md" class="group-hover:rotate-6 transition-transform" />
                       <div>
-                         <p class="font-black text-[var(--text-main)] tracking-tight group-hover:text-[var(--accent-color)] transition-colors">{{ member.name }}</p>
+                      <div class="flex items-center gap-2">
+                        <span 
+                          :class="[
+                            'h-2.5 w-2.5 rounded-full',
+                            member.status === 'Active' ? 'bg-green-500' :
+                            member.status === 'On Leave' ? 'bg-yellow-500' :
+                            'bg-gray-400'
+                          ]"
+                        ></span>
+
+                        <p class="font-black text-[var(--text-main)] tracking-tight group-hover:text-[var(--accent-color)] transition-colors">
+                          {{ member.name }}
+                        </p>
+                      </div>
                          <p class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{{ member.role }}</p>
                       </div>
                       <div class="ml-auto opacity-0 group-hover:opacity-100 transition-opacity">
