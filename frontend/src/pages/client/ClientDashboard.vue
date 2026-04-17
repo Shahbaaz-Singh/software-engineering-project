@@ -8,7 +8,7 @@ import {
   TrendingUp,
   Briefcase,
   CheckCircle,
-  DollarSign
+  IndianRupee
 } from 'lucide-vue-next';
 import { 
   StatCard, 
@@ -38,7 +38,7 @@ onMounted(async () => {
       { label: 'Total Projects', value: String(statsData.total_projects || 0), icon: 'Briefcase' },
       { label: 'Pending', value: String(statsData.pending_requests || 0), icon: 'Clock' },
       { label: 'Completed', value: String(statsData.completed_projects || 0), icon: 'CheckCircle' },
-      { label: 'Budget Spent', value: `$${Number(statsData.total_budget_spent || 0).toLocaleString()}`, icon: 'DollarSign' }
+      { label: 'Budget Spent', value: `₹${Number(statsData.total_budget_spent || 0).toLocaleString()}`, icon: 'IndianRupee' }
     ];
     ongoingProjects.value = projectsData.slice(0, 2);
     // CHANGED: build recentActivity from real projects data
@@ -59,7 +59,7 @@ const getIcon = (iconName) => {
     case 'Briefcase': return Briefcase;
     case 'Clock': return Clock;
     case 'CheckCircle': return CheckCircle;
-    case 'DollarSign': return DollarSign;
+    case 'IndianRupee': return IndianRupee;
     default: return Briefcase;
   }
 };

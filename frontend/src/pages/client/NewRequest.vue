@@ -3,7 +3,7 @@ import {
   Send, 
   ArrowLeft, 
   Calendar, 
-  DollarSign, 
+  IndianRupee, 
   Briefcase, 
   FileText, 
   Zap,
@@ -164,12 +164,12 @@ const handleSubmit = async () => {
                     <div class="space-y-4">
                       <label class="text-xs font-black text-[var(--accent-color)] uppercase tracking-[0.2em] ml-2 block">PROJECTED BUDGET</label>
                       <div class="relative group">
-                         <DollarSign class="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[var(--text-muted)] group-focus-within:text-[var(--accent-color)] transition-all" />
+                         <IndianRupee class="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[var(--text-muted)] group-focus-within:text-[var(--accent-color)] transition-all" />
                          <input 
                            v-model="form.budget"
                            required
                            type="text" 
-                           placeholder="E.G., $5,000 - $10,000" 
+                           placeholder="E.G., ₹50,000 - ₹1,00,000" 
                            class="w-full bg-[var(--bg-main)]/50 border border-[var(--border-color)] rounded-2.5xl px-16 py-6 text-sm font-black text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] transition-all uppercase tracking-widest"
                          />
                       </div>

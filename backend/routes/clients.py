@@ -4,12 +4,12 @@ from routes.auth import token_required
 from datetime import datetime, date
 import os
 try:
-    import google.generativeai as genai
+    from google import genai
 except ImportError:
     genai = None
 from werkzeug.utils import secure_filename
 try:
-    import PyPDF2
+    import pypdf
 except ImportError:
     None
 
@@ -41,7 +41,7 @@ def extract_text_from_pdf(filepath):
     try:
         text = ""
         with open(filepath, 'rb') as file:
-            pdf_reader = PyPDF2.PdfReader(file)
+            pdf_reader = pypdf.PdfReader(file)
             for page in pdf_reader.pages:
                 text += page.extract_text() + "\n"
         return text.strip()
@@ -106,7 +106,13 @@ def serialize_project_for_client(p):
         "task_count": len(p.tasks),
         "total_tasks": len(p.tasks),
         "completed_tasks": len([t for t in p.tasks if t.status == "Done"]),
-        "progress": round((len([t for t in p.tasks if t.status == "Done"]) / len(p.tasks) * 100), 2) if len(p.tasks) > 0 else 0
+        "progress": round((len([t for t in p.tasks if t.status == "Done"]) / len(p.tasks) * 100), 2) if len(p.tasks) > 0 else 0,
+        "milestones": [{
+            "title": m.title,
+            "status": "completed" if m.status in ["Completed", "completed"] else "pending",
+            "date": m.due_date.isoformat() if m.due_date else None,
+            "description": m.description
+        } for m in p.milestones]
     }
 
 
