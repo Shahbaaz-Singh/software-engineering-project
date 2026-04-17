@@ -89,13 +89,14 @@ const tabs = [
   { id: 'messages', label: 'Messages', icon: MessageSquare }
 ];
 
-// CHANGED: Derive milestones from tasks so the tab isn't empty
+// Use real milestones from the backend
 const computedMilestones = computed(() => {
-  return tasks.value.map(t => ({
-    title: t.title,
-    status: t.status === 'Done' ? 'completed' : 'pending',
-    date: t.due_date ? new Date(t.due_date).toLocaleDateString() : 'TBD',
-    description: t.description || 'Task assigned to agency team.'
+  if (!project.value || !project.value.milestones) return [];
+  return project.value.milestones.map(m => ({
+    title: m.title,
+    status: m.status, // already mapped to 'completed' / 'pending' in backend
+    date: m.date ? new Date(m.date).toLocaleDateString() : 'TBD',
+    description: m.description || 'Milestone goal'
   }));
 });
 
