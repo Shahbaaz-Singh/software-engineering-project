@@ -42,15 +42,27 @@ const fetchProjects = async () => {
     // Only show InProgress, Completed, or Blocked on the Projects page
     const projectData = data.filter(p => p.status !== 'Todo');
     
-    projects.value = projectData.map(p => ({
-      id: p.project_id,
-      name: p.title,
-      client: p.client?.name || 'Unknown',
-      status: p.status,
-      progress: p.status === 'Completed' ? 100 : (p.status === 'InProgress' ? 50 : 10),
-      deadline: p.deadline ? new Date(p.deadline).toLocaleDateString() : 'No Deadline',
-      team: p.team && p.team.length > 0 ? p.team.map(m => m.name) : (p.manager ? [p.manager.name] : ['Unassigned'])
-    }));
+    projects.value = projectData.map(p => {
+      // Calculate real milestone-based progress
+      let progress = 0;
+      if (p.milestones && p.milestones.length > 0) {
+        const completed = p.milestones.filter(m => m.status.toLowerCase() === 'completed' || m.status.toLowerCase() === 'done').length;
+        progress = Math.round((completed / p.milestones.length) * 100);
+      } else {
+        // Fallback for projects with no milestones
+        progress = p.status === 'Completed' ? 100 : 0;
+      }
+
+      return {
+        id: p.project_id,
+        name: p.title,
+        client: p.client?.name || 'Unknown',
+        status: p.status,
+        progress: progress,
+        deadline: p.deadline ? new Date(p.deadline).toLocaleDateString() : 'No Deadline',
+        team: p.team && p.team.length > 0 ? p.team.map(m => m.name) : (p.manager ? [p.manager.name] : ['Unassigned'])
+      };
+    });
 
     // Update stats based on fetched projects
     const total = projects.value.length;

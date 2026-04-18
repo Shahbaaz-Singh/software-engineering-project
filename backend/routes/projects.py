@@ -162,6 +162,12 @@ def update_project(current_user, project_id):
         p.status = data["status"]
         if data["status"] == "Completed" and not p.completed_at:
             p.completed_at = datetime.utcnow()
+            # Cascade to milestones
+            for m in p.milestones:
+                m.status = "completed"
+            # Cascade to tasks
+            for t in p.tasks:
+                t.status = "Done"
 
     db.session.commit()
     return jsonify(serialize_project(p)), 200

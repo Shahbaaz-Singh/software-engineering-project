@@ -83,20 +83,20 @@ const getProgressColor = (progress) => {
 
         <!-- Team & Deadline Footer -->
         <div class="mt-auto pt-6 border-t border-[var(--border-color)]/50 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="flex -space-x-3">
+          <div class="flex flex-col gap-3">
+          <span class="text-[10px] uppercase font-black text-[var(--text-muted)] tracking-tighter">Squad</span>
+            <div class="flex gap-3">
               <Avatar 
                 v-for="member in project.team.slice(0, 3)" 
                 :key="member" 
                 :name="member" 
                 size="xs" 
-                class="ring-2 ring-[var(--bg-card)] ring-inset transition-transform group-hover:translate-x-1"
+                class="ring-2 h-8 w-8 ring-[var(--bg-card)] ring-inset transition-transform group-hover:translate-x-1"
               />
-              <div v-if="project.team.length > 3" class="h-7 w-7 rounded-full bg-[var(--bg-main)] border-2 border-[var(--bg-card)] flex items-center justify-center text-[10px] font-black text-[var(--text-muted)]">
+              <div v-if="project.team.length > 3" class="h-8 w-8 rounded-full bg-[var(--bg-main)] border-2 border-[var(--bg-card)] flex items-center justify-center text-[10px] font-black text-[var(--text-muted)]">
                 +{{ project.team.length - 3 }}
               </div>
             </div>
-            <span class="text-[10px] uppercase font-black text-[var(--text-muted)] tracking-tighter">Squad</span>
           </div>
 
           <div class="flex items-center gap-2 text-[var(--text-muted)] bg-[var(--bg-main)] px-3 py-1.5 rounded-full border border-[var(--border-color)] group-hover:bg-[var(--accent-color)]/5 group-hover:border-[var(--accent-color)]/20 transition-colors">

@@ -15,8 +15,8 @@ def serialize_comment(c):
         "created_at": c.created_at.isoformat(),
         "sender": {
             "user_id": c.sender_id,
-            "name": "Unknown",
-            "role": None
+            "name": c.sender.name if c.sender else "Unknown",
+            "role": c.sender.role if c.sender else None
         }
     }
 

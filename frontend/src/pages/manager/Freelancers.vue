@@ -43,12 +43,13 @@ const fetchFreelancers = async () => {
       xp: u.project_count > 5 ? 'Senior' : (u.project_count > 2 ? 'Mid' : 'Entry'),
       rate: u.company || 'N/A', 
       skills: u.skills ? u.skills.split(',') : [],
+      bio: u.bio,
       rating: u.rating || 5.0
     }));
     
     const total = freelancers.value.length;
     const active = freelancers.value.filter(f => f.status === 'Working').length;
-    const avgRating = total > 0 ? (freelancers.value.reduce((acc, f) => acc + f.rating, 0) / total).toFixed(1) : '5.0';
+    const avgRating = total > 0 ? (freelancers.value.reduce((acc, f) => acc + f.rating, 0) / total).toFixed(1) : '0';
     
     stats.value[0].value = total.toString();
     stats.value[1].value = avgRating;

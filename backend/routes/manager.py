@@ -42,9 +42,15 @@ def get_dashboard(current_user):
     progress_projects_objs = Project.query.filter(Project.status == "InProgress").limit(5).all()
     project_progress = []
     for p in progress_projects_objs:
-        total_tasks = len(p.tasks)
-        completed_tasks = len([t for t in p.tasks if t.status == "Done"])
-        progress = round((completed_tasks / total_tasks * 100), 1) if total_tasks > 0 else 0
+        # Use milestones for progress if they exist, otherwise fallback to tasks
+        if p.milestones:
+            total_m = len(p.milestones)
+            completed_m = len([m for m in p.milestones if m.status.lower() in ["completed", "done", "complete"]])
+            progress = round((completed_m / total_m * 100), 1)
+        else:
+            total_tasks = len(p.tasks)
+            completed_tasks = len([t for t in p.tasks if t.status == "Done"])
+            progress = round((completed_tasks / total_tasks * 100), 1) if total_tasks > 0 else (100.0 if p.status == "Completed" else 0.0)
         
         # Get team members assigned to tasks in this project
         team_members = []

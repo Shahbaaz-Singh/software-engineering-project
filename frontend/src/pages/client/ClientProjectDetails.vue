@@ -94,8 +94,8 @@ const computedMilestones = computed(() => {
   if (!project.value || !project.value.milestones) return [];
   return project.value.milestones.map(m => ({
     title: m.title,
-    status: m.status, // already mapped to 'completed' / 'pending' in backend
-    date: m.date ? new Date(m.date).toLocaleDateString() : 'TBD',
+    status: m.status, // already mapped to 'completed' / 'inprogress' / 'upcoming' in backend
+    date: m.date ? new Date(m.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'TBD',
     description: m.description || 'Milestone goal'
   }));
 });
@@ -176,41 +176,14 @@ const downloadBrief = () => {
                   <span class="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-1 block">Budget</span>
                   <span class="text-lg font-black text-[var(--text-main)] italic">₹{{ Number(project.budget || 0).toLocaleString() }}</span>
                 </div>
-                <div class="p-6 bg-[var(--bg-main)]/50 rounded-2xl border border-[var(--border-color)] border-solid group-hover:bg-[var(--bg-main)] transition-all">
+                <div class="flex flex-col gap-2 p-6 bg-[var(--bg-main)]/50 rounded-2xl border border-[var(--border-color)] border-solid group-hover:bg-[var(--bg-main)] transition-all">
                   <span class="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-1 block">Deadline</span>
-                  <span class="text-lg font-black text-[var(--text-main)] flex items-center gap-1">
+                  <div class="flex items-center gap-2"><span class="text-lg font-black text-[var(--text-main)] flex items-center gap-1">
                      <Clock class="h-4 w-4 text-[var(--accent-color)]" />
                   </span>
                   <p class="text-[10px] font-black text-[var(--text-main)]">
                     {{ project.deadline ? new Date(project.deadline).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'No Deadline' }}
-                  </p>
-                </div>
-              </div>
-
-              <div class="space-y-6">
-                <h3 class="text-sm font-black text-[var(--text-main)] uppercase tracking-[0.2em] flex items-center gap-3 border-b border-[var(--border-color)]/40 pb-4">
-                  <Users class="h-5 w-5 text-[var(--accent-color)]" />
-                  Project Squad
-                </h3>
-                <div v-if="computedTeam.length > 0" class="space-y-5">
-                  <div v-for="member in computedTeam" :key="member.name" class="flex items-center justify-between group/mem">
-                    <div class="flex items-center gap-4">
-                      <div class="h-10 w-10 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-center font-black text-xs text-[var(--accent-color)] group-hover/mem:scale-110 transition-transform">
-                        {{ member.avatar }}
-                      </div>
-                      <div>
-                        <p class="text-xs font-black text-[var(--text-main)] uppercase tracking-tight">{{ member.name }}</p>
-                        <p class="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{{ member.role }}</p>
-                      </div>
-                    </div>
-                    <Badge 
-                      v-if="member.role === 'Freelancer'" 
-                      class="bg-purple-500/10 text-purple-400 border-purple-500/20 px-3 py-1 font-black uppercase text-[8px] tracking-[0.15em] border border-solid rounded-lg"
-                    >
-                      Managed Externally
-                    </Badge>
-                    <div v-else class="h-2 w-2 rounded-full bg-[#5DEE92] shadow-[0_0_8px_#5DEE92]"></div>
-                  </div>
+                  </p></div>
                 </div>
               </div>
 
@@ -239,8 +212,8 @@ const downloadBrief = () => {
                <div class="h-10 w-10 flex-shrink-0 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
                  <Shield class="h-5 w-5" />
                </div>
-               <p class="text-[10px] font-bold text-purple-200/80 leading-relaxed uppercase tracking-widest">
-                 Freelancers are managed via the project manager. Direct communication is restricted for efficiency.
+               <p class="text-[10px] font-bold text-purple-700/80 leading-relaxed uppercase tracking-widest">
+                 Freelancers are managed via the project manager. 
                </p>
              </div>
           </Card>
@@ -348,7 +321,7 @@ const downloadBrief = () => {
                     @click="router.push(`/client/messages?chat=${member.name.toLowerCase().replace(/\s+/g, '-')}`)"
                     class="w-full rounded-2xl text-[10px] font-black uppercase tracking-widest border-2 py-3 hover:bg-[var(--accent-color)] hover:text-black transition-all"
                   >
-                    Chat Privately
+                    Chat
                   </Button>
                   <div v-else class="text-[9px] font-bold text-purple-400 uppercase tracking-widest bg-purple-500/10 px-4 py-2 rounded-xl border border-purple-500/20 w-full">
                     Managed via Manager

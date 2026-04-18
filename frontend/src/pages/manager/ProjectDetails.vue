@@ -14,7 +14,11 @@ import {
   Activity,
   ChevronRight,
   MessageSquare,
-  Plus
+  Plus,
+  Edit2,
+  X,
+  Save,
+  Trash
 } from 'lucide-vue-next';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { Card, Badge, Button, Avatar } from '../../components/ui';
@@ -24,9 +28,12 @@ const route = useRoute();
 const router = useRouter();
 const projectId = route.params.id;
 
-// Real API fetch (from main)
+// State
 const project = ref(null);
 const isLoading = ref(true);
+const isEditModalOpen = ref(false);
+const editingMilestone = ref(null);
+const isSaving = ref(false);
 
 const fetchProject = async () => {
   try {
@@ -41,12 +48,65 @@ const fetchProject = async () => {
 
 onMounted(fetchProject);
 
+const openEditMilestone = (milestone) => {
+  editingMilestone.value = { ...milestone };
+  isEditModalOpen.value = true;
+};
+
+const handleUpdateMilestone = async () => {
+  if (!editingMilestone.value || isSaving.value) return;
+  
+  isSaving.value = true;
+  try {
+    await managerService.updateMilestone(editingMilestone.value.milestone_id, {
+      title: editingMilestone.value.title,
+      description: editingMilestone.value.description,
+      status: editingMilestone.value.status,
+      due_date: editingMilestone.value.due_date
+    });
+    await fetchProject();
+    isEditModalOpen.value = false;
+  } catch (error) {
+    console.error('Failed to update milestone:', error);
+    alert('Failed to update milestone');
+  } finally {
+    isSaving.value = false;
+  }
+};
+
+const handleDeleteMilestone = async (id) => {
+  if (!confirm('Are you sure you want to delete this milestone?')) return;
+  try {
+    await managerService.deleteMilestone(id);
+    await fetchProject();
+    if (editingMilestone.value?.milestone_id === id) {
+      isEditModalOpen.value = false;
+    }
+  } catch (error) {
+    console.error('Failed to delete milestone:', error);
+  }
+};
+
 // Computed progress from real milestones
 const progressPercentage = computed(() => {
   if (!project.value || !project.value.milestones || project.value.milestones.length === 0) return 0;
-  const completed = project.value.milestones.filter(m => m.status === 'completed').length;
+  const completed = project.value.milestones.filter(m => m.status === 'completed' || m.status === 'Completed').length;
   return Math.round((completed / project.value.milestones.length) * 100);
 });
+
+const handleCompleteProject = async () => {
+  if (!confirm('Are you sure you want to mark this project as completed? This will also mark all milestones and tasks as done.')) return;
+  isSaving.value = true;
+  try {
+    await managerService.updateProject(projectId, { status: 'Completed' });
+    await fetchProject();
+  } catch (error) {
+    console.error('Failed to complete project:', error);
+    alert('Failed to complete project');
+  } finally {
+    isSaving.value = false;
+  }
+};
 
 const goBack = () => {
   router.back();
@@ -82,6 +142,15 @@ const goBack = () => {
         </div>
 
         <div class="flex items-center gap-3">
+          <Button 
+            v-if="project.status !== 'Completed'"
+            variant="outline" 
+            @click="handleCompleteProject"
+            class="border-2 border-emerald-500/30 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest px-6 h-12"
+          >
+            <CheckCircle2 class="h-4 w-4 mr-2" />
+            Complete Project
+          </Button>
           <Button variant="outline" @click="() => router.push(`/requests/${project.project_id}`)" class="border-2 text-[10px] font-black uppercase tracking-widest px-6 h-12">
             Edit Project
           </Button>
@@ -167,12 +236,20 @@ const goBack = () => {
 
                 <Card class="flex-1 p-5 border-[var(--border-color)] hover:border-[var(--accent-color)]/30 transition-all duration-300 group-hover:translate-x-2">
                   <div class="flex items-center justify-between">
-                    <div>
-                      <h4 class="font-black text-[var(--text-main)] tracking-tight">{{ step.title }}</h4>
+                    <div class="flex-1">
+                      <div class="flex items-center gap-2">
+                        <h4 class="font-black text-[var(--text-main)] tracking-tight">{{ step.title }}</h4>
+                        <button 
+                          @click="openEditMilestone(step)"
+                          class="p-1.5 rounded-lg hover:bg-[var(--bg-main)] text-[var(--text-muted)] hover:text-[var(--accent-color)] opacity-0 group-hover:opacity-100 transition-all"
+                        >
+                          <Edit2 class="h-3 w-3" />
+                        </button>
+                      </div>
                       <p class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest mt-1">{{ step.due_date || 'N/A' }}</p>
                     </div>
                     <Badge 
-                      :variant="step.status === 'completed' ? 'success' : step.status === 'in-progress' ? 'warning' : 'default'"
+                      :variant="step.status === 'completed' || step.status === 'Completed' ? 'success' : (step.status === 'in-progress' || step.status === 'InProgress' ? 'warning' : 'default')"
                       class="uppercase text-[9px] font-black tracking-widest px-3"
                     >
                       {{ step.status }}
@@ -262,9 +339,90 @@ const goBack = () => {
         </div>
       </div>
     </div>
+
+    <!-- Edit Milestone Modal -->
+    <div v-if="isEditModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center p-6">
+      <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" @click="isEditModalOpen = false"></div>
+      <Card class="relative w-full max-w-lg bg-[var(--bg-card)] border-[var(--border-color)] overflow-hidden shadow-2xl rounded-[2.5rem] animate-in slide-in-from-bottom-4 duration-300">
+        <div class="p-8 space-y-8">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xl font-black text-[var(--text-main)] tracking-tight">Edit <span class="text-[var(--accent-color)]">Milestone</span></h3>
+            <button @click="isEditModalOpen = false" class="p-2 rounded-xl bg-[var(--bg-main)] text-[var(--text-muted)] hover:text-rose-500 transition-all">
+              <X class="h-5 w-5" />
+            </button>
+          </div>
+
+          <div class="space-y-6">
+            <div class="space-y-2">
+              <label class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest pl-1">Milestone Title</label>
+              <input 
+                v-model="editingMilestone.title" 
+                class="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl px-5 py-4 text-sm focus:ring-4 focus:ring-[var(--accent-color)]/10 focus:border-[var(--accent-color)] outline-none transition-all font-bold"
+                placeholder="Enter milestone title..."
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div class="space-y-2">
+                <label class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest pl-1">Status</label>
+                <select 
+                  v-model="editingMilestone.status"
+                  class="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl px-5 py-4 text-sm focus:ring-4 focus:ring-[var(--accent-color)]/10 focus:border-[var(--accent-color)] outline-none transition-all font-bold cursor-pointer"
+                >
+                  <option value="upcoming">Upcoming</option>
+                  <option value="in-progress">Ongoing</option>
+                  <option value="completed">Done</option>
+                </select>
+              </div>
+              <div class="space-y-2">
+                <label class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest pl-1">Due Date</label>
+                <input 
+                  v-model="editingMilestone.due_date" 
+                  type="date"
+                  class="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl px-5 py-4 text-sm focus:ring-4 focus:ring-[var(--accent-color)]/10 focus:border-[var(--accent-color)] outline-none transition-all font-bold"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest pl-1">Requirement Details</label>
+              <textarea 
+                v-model="editingMilestone.description" 
+                rows="4"
+                class="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-2xl px-5 py-4 text-sm focus:ring-4 focus:ring-[var(--accent-color)]/10 focus:border-[var(--accent-color)] outline-none transition-all font-bold resize-none"
+                placeholder="What needs to be achieved?"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4 pt-4">
+            <Button 
+              @click="handleUpdateMilestone" 
+              :disabled="isSaving"
+              class="flex-1 bg-[var(--accent-color)] hover:shadow-xl hover:shadow-[var(--accent-color)]/30 h-14 rounded-2xl font-black uppercase tracking-widest text-[10px]"
+            >
+              <Save class="h-4 w-4 mr-2" />
+              {{ isSaving ? 'Saving...' : 'Update Milestone' }}
+            </Button>
+            <button 
+              @click="handleDeleteMilestone(editingMilestone.milestone_id)"
+              class="h-14 w-14 rounded-2xl bg-rose-500/10 text-rose-500 hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center border border-rose-500/20"
+            >
+              <Trash class="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      </Card>
+    </div>
   </DashboardLayout>
 </template>
 
 <style scoped>
-/* Abstract animations if needed */
+.animate-in {
+  animation: fadeIn 0.4s ease-out forwards;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 </style>
