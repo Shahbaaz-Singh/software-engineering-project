@@ -258,5 +258,34 @@ export const managerService = {
       console.error('Error deleting milestone:', error);
       throw error;
     }
+  },
+
+  // Comment/Chat Methods
+  getProjectComments: async (projectId) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/projects/${projectId}/comments`, {
+        headers: getAuthHeaders()
+      });
+      if (!response.ok) throw new Error('Failed to fetch comments');
+      return await response.json();
+    } catch (error) {
+      console.error('Error fetching project comments:', error);
+      throw error;
+    }
+  },
+
+  sendComment: async (data) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/comments/`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) throw new Error('Failed to send comment');
+      return await response.json();
+    } catch (error) {
+      console.error('Error sending comment:', error);
+      throw error;
+    }
   }
 };

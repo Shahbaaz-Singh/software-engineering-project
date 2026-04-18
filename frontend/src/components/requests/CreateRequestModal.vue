@@ -77,7 +77,7 @@ onUnmounted(() => {
         <div class="relative w-full max-w-2xl bg-[var(--bg-card)] rounded-[2.5rem] shadow-2xl border border-[var(--border-color)] overflow-hidden flex flex-col max-h-[90vh]">
           
           <!-- Header -->
-          <div class="p-6 sm:p-8 border-b border-[var(--border-color)] flex items-center justify-between bg-gradient-to-br from-white to-[var(--bg-main)]/50 flex-shrink-0">
+          <div class="p-6 sm:p-8 border-b border-[var(--border-color)] flex items-center justify-between bg-[var(--bg-card)] flex-shrink-0">
             <div class="flex items-center gap-4">
               <div class="h-12 w-12 rounded-2xl bg-[var(--accent-color)]/10 text-[var(--accent-color)] flex items-center justify-center shadow-inner">
                 <Plus class="h-6 w-6" />

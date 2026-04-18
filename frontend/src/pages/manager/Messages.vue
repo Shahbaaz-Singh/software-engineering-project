@@ -16,66 +16,19 @@ import {
 } from 'lucide-vue-next';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { Button } from '../../components/ui';
-
-// --- Mock Data ---
-const projects = ref([
-  {
-    id: 1,
-    name: 'E-commerce Redesign',
-    client: 'Tata Group',
-    lastMessage: 'The new designs look great! Can we start...',
-    time: '10:25 AM',
-    unread: 2,
-    avatar: 'TG',
-    status: 'online',
-    category: 'Design'
-  },
-  {
-    id: 2,
-    name: 'Mobile App API',
-    client: 'Reliance Jio',
-    lastMessage: 'I have updated the documentation...',
-    time: 'Yesterday',
-    unread: 0,
-    avatar: 'RJ',
-    status: 'offline',
-    category: 'Development'
-  },
-  {
-    id: 3,
-    name: 'Brand Identity',
-    client: 'Infosys',
-    lastMessage: 'Will the logo be ready by Friday?',
-    time: 'Monday',
-    unread: 0,
-    avatar: 'IN',
-    status: 'online',
-    category: 'Branding'
-  }
-]);
-
-const messages = ref({
-  1: [
-    { id: 101, sender: 'client', text: 'Hi Arjun, how is the progress on the e-commerce redesign?', time: '09:00 AM', status: 'read' },
-    { id: 102, sender: 'me', text: 'Hey! We have finished the initial wireframes and started on the high-fidelity mockups.', time: '09:15 AM', status: 'read' },
-    { id: 103, sender: 'client', text: 'That sounds good. Can we see them soon?', time: '09:20 AM', status: 'read' },
-    { id: 104, sender: 'me', text: 'Absolutely, I plan to share them in our meeting tomorrow.', time: '09:30 AM', status: 'read' },
-    { id: 105, sender: 'client', text: 'The new designs look great! Can we start on the dev planning?', time: '10:25 AM', status: 'delivered' },
-  ],
-  2: [
-    { id: 201, sender: 'client', text: 'Did you check the API documentation?', time: 'Yesterday', status: 'read' },
-    { id: 202, sender: 'me', text: 'Yes, looking through it now.', time: 'Yesterday', status: 'read' },
-  ],
-  3: []
-});
+import { managerService } from '../../services/managerService';
+import { authState } from '../../store/auth';
 
 // --- State ---
-const activeProjectId = ref(1);
+const projects = ref([]);
+const messages = ref({});
+const activeProjectId = ref(null);
 const searchQuery = ref('');
 const newMessage = ref('');
 const messageContainer = ref(null);
 const pollingInterval = ref(null);
 const isTyping = ref(false);
+const isLoading = ref(true);
 
 const activeProject = computed(() => projects.value.find(p => p.id === activeProjectId.value));
 const currentMessages = computed(() => messages.value[activeProjectId.value] || []);
@@ -90,86 +43,99 @@ const filteredProjects = computed(() => {
 });
 
 // --- Actions ---
+const fetchProjects = async () => {
+  try {
+    const data = await managerService.getAllProjects();
+    // Map backend project to frontend structure
+    projects.value = data.map(p => ({
+      id: p.project_id,
+      name: p.title,
+      client: p.client?.name || 'Unknown',
+      lastMessage: 'View chat history',
+      time: p.created_at ? new Date(p.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+      unread: 0,
+      avatar: (p.title || 'P').substring(0, 2).toUpperCase(),
+      status: 'online',
+      category: p.priority || 'General'
+    }));
+
+    if (projects.value.length > 0 && !activeProjectId.value) {
+      setActiveProject(projects.value[0].id);
+    }
+  } catch (error) {
+    console.error('Failed to fetch projects:', error);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const fetchMessages = async (projectId) => {
+  if (!projectId) return;
+  try {
+    const data = await managerService.getProjectComments(projectId);
+    messages.value[projectId] = data.map(m => ({
+      id: m.comment_id,
+      sender: m.sender.user_id === authState.user.user_id ? 'me' : 'client',
+      senderName: m.sender.name,
+      text: m.message,
+      time: new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      status: 'read'
+    }));
+    await scrollToBottom();
+  } catch (error) {
+    console.error('Failed to fetch messages:', error);
+  }
+};
+
 const scrollToBottom = async () => {
   await nextTick();
   if (messageContainer.value) {
-    messageContainer.value.scrollTo({
-      top: messageContainer.value.scrollHeight,
-      behavior: 'smooth'
-    });
+    messageContainer.value.scrollTop = messageContainer.value.scrollHeight;
   }
 };
 
-const sendMessage = () => {
-  if (!newMessage.value.trim()) return;
+const sendMessage = async () => {
+  if (!newMessage.value.trim() || !activeProjectId.value) return;
   
-  const msg = {
-    id: Date.now(),
-    sender: 'me',
-    text: newMessage.value,
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    status: 'sent'
-  };
-  
-  messages.value[activeProjectId.value].push(msg);
-  
-  // Update last message in project list
-  const project = projects.value.find(p => p.id === activeProjectId.value);
-  if (project) {
-    project.lastMessage = newMessage.value;
-    project.time = msg.time;
-  }
-  
+  const text = newMessage.value;
   newMessage.value = '';
-  scrollToBottom();
-
-  // Simulate status update
-  setTimeout(() => msg.status = 'delivered', 1500);
-  setTimeout(() => msg.status = 'read', 3000);
-};
-
-// --- Polling Simulation ---
-const simulateIncomingMessage = () => {
-  // We only simulate if there's an active project to make it visible
-  if (!activeProjectId.value) return;
-
-  isTyping.value = true;
   
-  setTimeout(() => {
-    isTyping.value = false;
-    const incoming = {
-      id: Date.now(),
-      sender: 'client',
-      text: "Checking in! Any updates on the latest milestone? 🚀",
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      status: 'none'
-    };
+  try {
+    const res = await managerService.sendComment({
+      project_id: activeProjectId.value,
+      message: text,
+      is_internal: false
+    });
     
-    if (messages.value[activeProjectId.value]) {
-      messages.value[activeProjectId.value].push(incoming);
-      
-      const project = projects.value.find(p => p.id === activeProjectId.value);
-      if (project) {
-        project.lastMessage = incoming.text;
-        project.time = incoming.time;
-      }
-      scrollToBottom();
+    // Optimistic update
+    if (!messages.value[activeProjectId.value]) {
+      messages.value[activeProjectId.value] = [];
     }
-  }, 2500);
+    
+    messages.value[activeProjectId.value].push({
+      id: res.comment_id,
+      sender: 'me',
+      senderName: authState.user.name,
+      text: res.message,
+      time: new Date(res.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      status: 'sent'
+    });
+    
+    scrollToBottom();
+  } catch (error) {
+    console.error('Failed to send message:', error);
+    newMessage.value = text;
+  }
 };
 
 onMounted(() => {
-  // Initial scroll to bottom
-  setTimeout(() => {
-    scrollToBottom();
-  }, 100);
+  fetchProjects();
   
-  // Polling every 10 seconds
   pollingInterval.value = setInterval(() => {
-    if (Math.random() < 0.4) {
-      simulateIncomingMessage();
+    if (activeProjectId.value) {
+      fetchMessages(activeProjectId.value);
     }
-  }, 10000);
+  }, 5000);
 });
 
 onUnmounted(() => {
@@ -180,9 +146,7 @@ onUnmounted(() => {
 
 const setActiveProject = (id) => {
   activeProjectId.value = id;
-  const project = projects.value.find(p => p.id === id);
-  if (project) project.unread = 0;
-  scrollToBottom();
+  fetchMessages(id);
 };
 </script>
 
@@ -209,7 +173,11 @@ const setActiveProject = (id) => {
 
         <!-- Conversations List - Individually scrollable -->
         <div class="flex-1 overflow-y-auto custom-scrollbar p-2">
+          <div v-if="isLoading" class="flex justify-center py-10">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--accent-color)]"></div>
+          </div>
           <div 
+            v-else
             v-for="project in filteredProjects" 
             :key="project.id"
             @click="setActiveProject(project.id)"
@@ -317,6 +285,9 @@ const setActiveProject = (id) => {
                     ? 'text-right border-r-2 border-[var(--accent-color)] hover:border-r-4' 
                     : 'text-left border-l-2 border-[var(--border-color)] hover:border-l-4'
                 ]">
+                  <p v-if="msg.sender !== 'me'" class="text-[10px] font-black uppercase tracking-widest text-[var(--accent-color)] mb-1 opacity-70">
+                    {{ msg.senderName }}
+                  </p>
                   <p class="text-[15px] leading-relaxed whitespace-pre-wrap font-semibold text-[var(--text-main)] transition-all">{{ msg.text }}</p>
                   
                   <div :class="['flex items-center gap-1.5 mt-2 opacity-60', msg.sender === 'me' ? 'justify-end' : 'justify-start']">

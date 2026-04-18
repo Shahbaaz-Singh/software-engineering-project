@@ -106,13 +106,20 @@ def serialize_project_for_client(p):
         "task_count": len(p.tasks),
         "total_tasks": len(p.tasks),
         "completed_tasks": len([t for t in p.tasks if t.status == "Done"]),
-        "progress": round((len([t for t in p.tasks if t.status == "Done"]) / len(p.tasks) * 100), 2) if len(p.tasks) > 0 else 0,
+        "progress": round((len([m for m in p.milestones if m.status.lower() in ["completed", "done", "complete"]]) / len(p.milestones) * 100), 1) if p.milestones else (round((len([t for t in p.tasks if t.status == "Done"]) / len(p.tasks) * 100), 1) if len(p.tasks) > 0 else (100.0 if p.status == "Completed" else 0.0)),
         "milestones": [{
             "title": m.title,
-            "status": "completed" if m.status in ["Completed", "completed"] else "pending",
+            "status": "completed" if m.status.lower() in ["completed", "done", "complete"] else ("inprogress" if m.status.lower() in ["in-progress", "inprogress", "ongoing"] else "upcoming"),
             "date": m.due_date.isoformat() if m.due_date else None,
             "description": m.description
-        } for m in p.milestones]
+        } for m in p.milestones],
+        "team": [{
+            "user_id": u.user_id,
+            "name": u.name,
+            "role": u.role,
+            "email": u.email,
+            "avatar": u.name[:2].upper() if u.name else "??"
+        } for u in p.team]
     }
 
 
@@ -502,7 +509,8 @@ def get_dashboard_stats(current_user):
     all_projects = Project.query.filter_by(client_id=current_user.user_id).all()
 
     total = len(all_projects)
-    pending = len([p for p in all_projects if p.manager_id is None])
+    # A request is pending only if it's not yet completed and has no manager
+    pending = len([p for p in all_projects if p.manager_id is None and p.status != "Completed"])
     ongoing = len([p for p in all_projects if p.status == "InProgress"])
     completed = len([p for p in all_projects if p.status == "Completed"])
     total_budget = sum([float(p.budget) if p.budget else 0 for p in all_projects])

@@ -25,43 +25,43 @@ const routes = [
     path: "/requests",
     name: "ClientRequests",
     component: () => import("../pages/manager/ClientRequests.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   {
     path: "/requests/:id",
     name: "RequestDetails",
     component: () => import("../pages/manager/RequestDetails.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   {
     path: "/projects",
     name: "Projects",
     component: () => import("../pages/manager/Projects.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   {
     path: "/projects/:id",
     name: "ProjectDetails",
     component: () => import("../pages/manager/ProjectDetails.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   {
     path: "/team",
     name: "TeamMembers",
     component: () => import("../pages/manager/TeamMembers.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   {
     path: "/freelancers",
     name: "Freelancers",
     component: () => import("../pages/manager/Freelancers.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   {
     path: "/messages",
     name: "Messages",
     component: () => import("../pages/manager/Messages.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   {
     path: "/settings",
@@ -73,13 +73,13 @@ const routes = [
     path: "/notifications",
     name: "Notifications",
     component: () => import("../pages/manager/Notifications.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   {
     path: "/notifications/:id",
     name: "NotificationDetails",
     component: () => import("../pages/manager/NotificationDetails.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   // Employee & Freelancer Routes
   {

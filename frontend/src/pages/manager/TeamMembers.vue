@@ -37,11 +37,12 @@ const fetchTeam = async () => {
       id: u.user_id,
       name: u.name,
       email: u.email,
-      role: u.role === 'CEO' ? 'Executive' : (u.role === 'Manager' ? 'Ops Manager' : 'Specialist'),
+      role: u.role === 'CEO' ? 'CEO' : (u.role === 'Manager' ? 'Ops Manager' : 'Specialist'),
       status: (u.active_task_count > 0 || u.project_count > 0) ? 'Working' : 'Free',
       projectsCount: u.project_count || 0,
-      xp: u.project_count > 5 ? 'Elite' : (u.project_count > 2 ? 'Pro' : 'Junior'),
+      xp: u.role === 'CEO' ? 'Boss' : (u.project_count > 5 ? 'Elite' : (u.project_count > 2 ? 'Pro' : 'Junior')),
       last_active: u.last_active,
+      bio: u.bio,
       skills: u.skills ? u.skills.split(',') : []
     }));
     
