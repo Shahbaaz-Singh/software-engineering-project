@@ -5,6 +5,7 @@ Sets up:
   - An in-memory SQLite database (fresh for every test)
   - A Flask test client
   - Dummy users for every role  (CEO, Manager, Employee, Client)
+  - A base project, task, and comments (public + internal)
   - Helper that returns a valid JWT Authorization header for any user
 """
 
@@ -13,7 +14,8 @@ import sys
 import os
 
 # ── Make the backend package importable ──────────────────────────────────────
-# Adjust this path to point at your backend/ directory
+# Points at the backend/ directory (works whether conftest lives in
+# backend/tests/ or a sibling tests/ folder next to backend/).
 BACKEND_DIR = os.path.join(os.path.dirname(__file__), "..", "backend")
 sys.path.insert(0, os.path.abspath(BACKEND_DIR))
 
@@ -37,9 +39,9 @@ def app():
     })
 
     with flask_app.app_context():
-        _db.drop_all()  
+        _db.drop_all()
         _db.create_all()          # create all tables fresh
-        _seed_dummy_data()        # populate dummy users, one project, one task
+        _seed_dummy_data()        # populate dummy users, project, task, comments
         yield flask_app
         _db.session.remove()
         _db.drop_all()            # clean slate after each test
@@ -50,6 +52,7 @@ def client(app):
     """Return a Flask test client."""
     return app.test_client()
 
+
 @pytest.fixture(scope="function")
 def json_headers():
     return {"Content-Type": "application/json"}
@@ -58,7 +61,7 @@ def json_headers():
 # ── Dummy data seeder ────────────────────────────────────────────────────────
 
 def _seed_dummy_data():
-    """Insert one user per role plus a base project and task."""
+    """Insert one user per role, a base project, a task, and two comments."""
 
     # ── Users ────────────────────────────────────────────────────────────────
     ceo = User(
@@ -110,6 +113,25 @@ def _seed_dummy_data():
         assigned_to=employee.user_id,
     )
     _db.session.add(task)
+
+    # ── A public comment on the base project ─────────────────────────────────
+    comment = Comment(
+        project_id=project.project_id,
+        sender_id=manager.user_id,
+        message="Initial public comment",
+        is_internal=False,
+    )
+    _db.session.add(comment)
+
+    # ── An internal comment (should be hidden from client) ───────────────────
+    internal_comment = Comment(
+        project_id=project.project_id,
+        sender_id=manager.user_id,
+        message="Internal team note",
+        is_internal=True,
+    )
+    _db.session.add(internal_comment)
+
     _db.session.commit()
 
 
@@ -171,34 +193,24 @@ def seed_ids(app):
             "client_id":  cli.user_id,
         }
 
+
+# ── Test report hook ──────────────────────────────────────────────────────────
+
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_call(item):
     outcome = yield
-    rep = outcome.get_result()
 
-    # Only run for test functions that used 'client'
     if "client" in item.fixturenames:
-        client = item.funcargs.get("client", None)
-
-        # Try to extract request info if available
-        if hasattr(item, "callspec"):
-            params = item.callspec.params
-        else:
-            params = {}
-
-        # Try to get response if stored
         response = getattr(item, "response", None)
 
         if response:
             print("\n--- TEST REPORT ---")
             print(f"Test: {item.name}")
-
             print("Actual Output:")
             print(f"  HTTP Status Code: {response.status_code}")
             try:
                 print(f"  JSON: {response.get_json()}")
-            except:
+            except Exception:
                 pass
-
             result = "Success" if response.status_code < 400 else "Failure"
             print(f"Result: {result}\n")
