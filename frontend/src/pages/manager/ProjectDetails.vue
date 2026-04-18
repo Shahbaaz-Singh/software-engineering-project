@@ -24,6 +24,7 @@ const route = useRoute();
 const router = useRouter();
 const projectId = route.params.id;
 
+// Real API fetch (from main)
 const project = ref(null);
 const isLoading = ref(true);
 
@@ -40,6 +41,7 @@ const fetchProject = async () => {
 
 onMounted(fetchProject);
 
+// Computed progress from real milestones
 const progressPercentage = computed(() => {
   if (!project.value || !project.value.milestones || project.value.milestones.length === 0) return 0;
   const completed = project.value.milestones.filter(m => m.status === 'completed').length;
@@ -184,7 +186,7 @@ const goBack = () => {
             </div>
           </div>
 
-          <!-- Description Section -->
+          <!-- Description Section (from main — more reliable than mock activity) -->
           <div class="space-y-4">
              <div class="flex items-center gap-2 px-2">
                 <Activity class="h-6 w-6 text-violet-500" />
@@ -204,55 +206,64 @@ const goBack = () => {
                 <h3 class="text-xl font-black text-[var(--text-main)] tracking-tight flex items-center gap-2">
                    <Users class="h-5 w-5 text-[var(--accent-color)]" />
                    The <span class="text-[var(--accent-color)]">Squad</span>
-                 </h3>
-                 <span class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">{{ project.team.length }} Members</span>
-              </div>
- 
-              <div class="space-y-3">
-                 <Card 
-                   v-for="member in project.team" 
-                   :key="member.user_id"
-                   class="p-4 hover:shadow-xl hover:shadow-black/5 transition-all duration-300 border-[var(--border-color)] hover:border-[var(--accent-color)]/20 group"
-                 >
-                    <div class="flex items-center gap-4">
-                       <Avatar :name="member.name" size="md" class="group-hover:rotate-6 transition-transform" />
-                       <div>
-                          <p class="font-black text-[var(--text-main)] tracking-tight group-hover:text-[var(--accent-color)] transition-colors">{{ member.name }}</p>
-                          <p class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{{ member.role }}</p>
-                       </div>
-                    </div>
-                 </Card>
-              </div>
-              
-              <Button @click="() => router.push(`/requests/${project.project_id}`)" class="w-full h-14 bg-[var(--bg-main)] hover:bg-[var(--accent-color)] border-2 border-[var(--border-color)] text-[var(--text-main)] hover:text-white hover:border-transparent transition-all duration-500 rounded-[2rem] font-black uppercase text-[10px] tracking-widest">
-                 Manage Squad
-              </Button>
-           </div>
- 
-           <!-- Project Stats -->
-           <Card class="p-8 bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-none shadow-2xl shadow-indigo-500/20">
-              <div class="flex items-center justify-between mb-8">
-                 <Trophy class="h-8 w-8 opacity-50" />
-                 <Badge variant="default" class="bg-white/20 text-white border-none font-black text-[9px] uppercase tracking-widest">Analytics</Badge>
-              </div>
-              <h4 class="text-2xl font-black tracking-tighter mb-2">Project Vitality</h4>
-              <p class="text-white/70 text-sm font-medium leading-relaxed mb-6">Tracking overall engagement and task velocity across the squad.</p>
-              <div class="space-y-4">
-                 <div class="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
-                    <span>Task Velocity</span>
-                    <span>Healthy</span>
-                 </div>
-                 <div class="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
-                    <span>Team Morale</span>
-                    <span>High ⚡</span>
-                 </div>
-              </div>
-           </Card>
-         </div>
-       </div>
-     </div>
-   </DashboardLayout>
- </template>
+                </h3>
+                <span class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest">{{ project.team.length }} Members</span>
+             </div>
+
+             <div class="space-y-3">
+                <Card 
+                  v-for="member in project.team" 
+                  :key="member.user_id"
+                  class="p-4 hover:shadow-xl hover:shadow-black/5 transition-all duration-300 border-[var(--border-color)] hover:border-[var(--accent-color)]/20 group"
+                >
+                   <div class="flex items-center gap-4">
+                      <Avatar :name="member.name" size="md" class="group-hover:rotate-6 transition-transform" />
+                      <div class="flex-1">
+                         <p class="font-black text-[var(--text-main)] tracking-tight group-hover:text-[var(--accent-color)] transition-colors">{{ member.name }}</p>
+                         <p class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">{{ member.role }}</p>
+                      </div>
+                      <div class="opacity-0 group-hover:opacity-100 transition-opacity">
+                         <div class="h-8 w-8 rounded-full bg-[var(--bg-main)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-color)] cursor-pointer">
+                            <ChevronRight class="h-4 w-4" />
+                         </div>
+                      </div>
+                   </div>
+                </Card>
+             </div>
+             
+             <Button @click="() => router.push(`/requests/${project.project_id}`)" class="w-full h-14 bg-[var(--bg-main)] hover:bg-[var(--accent-color)] border-2 border-[var(--border-color)] text-[var(--text-main)] hover:text-white hover:border-transparent transition-all duration-500 rounded-[2rem] font-black uppercase text-[10px] tracking-widest">
+                Manage Squad
+             </Button>
+          </div>
+
+          <!-- Project Stats Card -->
+          <Card class="p-8 bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-none shadow-2xl shadow-indigo-500/20">
+             <div class="flex items-center justify-between mb-8">
+                <Trophy class="h-8 w-8 opacity-50" />
+                <Badge variant="default" class="bg-white/20 text-white border-none font-black text-[9px] uppercase tracking-widest">
+                  {{ project.milestones.filter(m => m.status === 'completed').length }} / {{ project.milestones.length }} Done
+                </Badge>
+             </div>
+             <h4 class="text-2xl font-black tracking-tighter mb-2">Project Vitality</h4>
+             <p class="text-white/70 text-sm font-medium leading-relaxed mb-6">Tracking overall milestone completion and project health.</p>
+             <div class="space-y-2">
+                <div class="flex justify-between text-[10px] font-black uppercase tracking-widest opacity-60">
+                   <span>Overall Progress</span>
+                   <span>{{ progressPercentage }}%</span>
+                </div>
+                <div class="h-2 w-full bg-white/10 rounded-full overflow-hidden">
+                   <div 
+                     class="h-full bg-white rounded-full shadow-[0_0_15px_rgba(255,255,255,0.5)] transition-all duration-1000"
+                     :style="{ width: `${progressPercentage}%` }"
+                   ></div>
+                </div>
+             </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  </DashboardLayout>
+</template>
 
 <style scoped>
 /* Abstract animations if needed */

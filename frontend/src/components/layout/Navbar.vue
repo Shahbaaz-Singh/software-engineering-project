@@ -226,6 +226,20 @@ defineEmits(['open-sidebar']);
           <div class="p-5 border-b border-[var(--border-color)] bg-[var(--bg-main)]/30">
             <p class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em]">Profile Account</p>
           </div>
+          <div class="px-5 py-3 border-b border-[var(--border-color)]">
+            <p class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
+              Status
+            </p>
+
+            <select 
+              v-model="authState.user.status"
+              class="w-full px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-sm text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]/20"
+            >
+              <option>Active</option>
+              <option>On Leave</option>
+              <option>Offline</option>
+            </select>
+          </div>
           
           <div class="p-2">
             <router-link 
