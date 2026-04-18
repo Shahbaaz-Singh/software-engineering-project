@@ -48,8 +48,9 @@ onMounted(async () => {
     // CHANGED: map backend comments to format expected by ChatBox components
     comments.value = (Array.isArray(commentsData) ? commentsData : []).map(c => ({
       id: c.comment_id,
-      content: c.message,
+      message: c.message,
       sender: c.sender ? c.sender.name : 'Unknown',
+      role: c.sender ? c.sender.role : '',
       time: new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isMe: c.sender && c.sender.name === authState.user.name
     }));
@@ -67,8 +68,9 @@ const onSendMessage = async (message) => {
     // CHANGED: push to local list in correct format
     comments.value.push({ 
       id: Date.now(), 
-      content: message, 
+      message: message, 
       sender: authState.user.name,
+      role: authState.user.role,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isMe: true 
     });

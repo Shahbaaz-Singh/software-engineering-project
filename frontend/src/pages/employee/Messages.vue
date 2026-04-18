@@ -7,7 +7,7 @@ import Card from '../../components/ui/Card.vue';
 import { MessageSquare, Users, Shield, Smartphone, Search } from 'lucide-vue-next';
 import { authState } from '../../store/auth';
 
-const selectedChat = ref(1);
+const selectedChat = ref(null);
 const isFreelancer = computed(() => authState.user.role === 'freelancer');
 
 const conversations = ref([]);
@@ -15,6 +15,7 @@ const loading = ref(true);
 
 onMounted(async () => {
   try {
+    loading.value = true;
     const projects = await getMyProjects();
     conversations.value = projects.map(p => ({
       id: p.project_id,
@@ -27,9 +28,11 @@ onMounted(async () => {
     if (conversations.value.length) {
       selectedChat.value = conversations.value[0].id;
       await loadMessages(conversations.value[0].id);
+    } else {
+      selectedChat.value = null;
     }
   } catch (err) {
-    console.error(err);
+    console.error("Failed to load conversations:", err);
   } finally {
     loading.value = false;
   }
@@ -40,8 +43,10 @@ const loadMessages = async (projectId) => {
     const data = await getCommentsByProject(projectId);
     messages.value = data.map(c => ({
       id: c.comment_id,
-      sender: c.sender.name,   // <-- also fixes Bug 5 (see below)
-      message: c.message || ''
+      sender: c.sender.name,
+      role: c.sender.role,
+      message: c.message || '',
+      time: new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }));
   } catch (err) {
     console.error(err);
@@ -70,7 +75,9 @@ const handleSendMessage = async (content) => {
     messages.value.push({
       id: Date.now(),
       sender: authState.user.name,
-      message: content
+      role: authState.user.role,
+      message: content,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
   } catch (err) {
@@ -81,7 +88,17 @@ const handleSendMessage = async (content) => {
 
 <template>
   <DashboardLayout>
-    <div class="h-[calc(100vh-140px)] flex flex-col space-y-6">
+    <div v-if="loading" class="flex items-center justify-center min-h-[60vh]">
+      <div class="h-12 w-12 border-4 border-[var(--accent-color)]/20 border-t-[var(--accent-color)] rounded-full animate-spin"></div>
+    </div>
+    <div v-else-if="conversations.length === 0" class="flex flex-col items-center justify-center min-h-[60vh] text-center p-8 bg-[var(--bg-card)] rounded-[3rem] border border-dashed border-[var(--border-color)]">
+      <div class="h-20 w-20 rounded-full bg-[var(--bg-main)] flex items-center justify-center mb-6">
+        <MessageSquare class="h-10 w-10 text-[var(--text-muted)] opacity-20" />
+      </div>
+      <h2 class="text-2xl font-black text-[var(--text-main)] uppercase tracking-tight">No Conversations Yet</h2>
+      <p class="text-[var(--text-muted)] max-w-md mx-auto mt-2 font-medium">You haven't been assigned to any project teams yet. When you are assigned to a project, the manager chat will appear here.</p>
+    </div>
+    <div v-else class="h-[calc(100vh-140px)] flex flex-col space-y-6">
       <!-- Header -->
       <div class="flex items-center justify-between">
         <div>
@@ -137,13 +154,13 @@ const handleSendMessage = async (content) => {
         <!-- Chat -->
         <div class="flex-1 flex flex-col min-w-0">
           <ChatBox 
-            v-if="selectedChat"
+            v-if="selectedChat && filteredConversations.find(c => c.id === selectedChat)"
             :channel-name="filteredConversations.find(c => c.id === selectedChat)?.name" 
             :messages="messages"
             @send="handleSendMessage"
             class="h-full flex-1"
           />
-          <div v-else class="flex-1 flex flex-col items-center justify-center bg-[var(--bg-card)] rounded-[2.5rem] border border-[var(--border-color)] text-center p-8 border-dashed">
+          <div v-else class="flex-1 flex flex-col items-center justify-center bg-[var(--bg-card)] rounded-[3rem] border border-[var(--border-color)] text-center p-8 border-dashed">
             <div class="h-20 w-20 rounded-full bg-[var(--bg-main)] flex items-center justify-center mb-4">
               <MessageSquare class="h-10 w-10 text-[var(--text-muted)] opacity-20" />
             </div>

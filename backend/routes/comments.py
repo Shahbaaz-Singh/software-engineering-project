@@ -68,9 +68,7 @@ def get_project_comments(current_user, project_id):
     Project.query.get_or_404(project_id)
     comments = Comment.query.filter_by(project_id=project_id).order_by(Comment.created_at.asc()).all()
 
-    if current_user.role == "Client":
-        comments = [c for c in comments if not c.is_internal]
-
+    # All messages are now visible to everyone (requested change)
     return jsonify([serialize_comment(c) for c in comments]), 200
 
 
@@ -82,9 +80,7 @@ def get_task_comments(current_user, task_id):
     Task.query.get_or_404(task_id)
     comments = Comment.query.filter_by(task_id=task_id).order_by(Comment.created_at.asc()).all()
 
-    if current_user.role == "Client":
-        comments = [c for c in comments if not c.is_internal]
-
+    # All messages are now visible to everyone (requested change)
     return jsonify([serialize_comment(c) for c in comments]), 200
 
 

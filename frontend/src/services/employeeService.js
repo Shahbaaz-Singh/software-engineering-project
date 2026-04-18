@@ -342,3 +342,17 @@ export async function getEmployeeDashboardData() {
   ]);
   return { activeProjects, stats };
 }
+
+/**
+ * Update the status of a project milestone.
+ * 
+ * @param {number|string} milestoneId 
+ * @param {string} status - 'upcoming', 'inprogress', or 'completed'
+ * @returns {Promise<Object>}
+ */
+export async function updateMilestoneStatus(milestoneId, status) {
+  return apiFetch(`/api/projects/milestones/${milestoneId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ status })
+  });
+}

@@ -441,7 +441,6 @@ def get_project_comments(current_user, project_id):
         return jsonify({"error": "You can only view comments from your own projects"}), 403
 
     comments = Comment.query.filter_by(project_id=project_id).order_by(Comment.created_at.asc()).all()
-    public_comments = [c for c in comments if not c.is_internal]
 
     return jsonify([{
         "comment_id": c.comment_id,
@@ -453,7 +452,7 @@ def get_project_comments(current_user, project_id):
             "name": c.sender.name if c.sender else "Unknown",
             "role": c.sender.role if c.sender else None
         }
-    } for c in public_comments]), 200
+    } for c in comments]), 200
 
 
 # ── POST /api/clients/project/:id/comment ─────────────────────────────────────

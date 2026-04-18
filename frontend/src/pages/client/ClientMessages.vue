@@ -63,7 +63,7 @@ const loadMessages = async (projectId) => {
       sender: c.sender ? c.sender.name : 'Unknown',
       role: c.sender ? c.sender.role : '',
       avatar: c.sender ? c.sender.name.split(' ').map(n => n[0]).join('').toUpperCase() : '??',
-      content: c.message,
+      message: c.message,
       time: new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isMe: c.sender && c.sender.name === authState.user.name
     }));
@@ -94,7 +94,7 @@ const onSendMessage = async (content) => {
       sender: authState.user.name,
       role: 'Client',
       avatar: authState.user.name.split(' ').map(n => n[0]).join('').toUpperCase(),
-      content: content,
+      message: content,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isMe: true
     });

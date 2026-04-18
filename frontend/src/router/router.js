@@ -86,37 +86,37 @@ const routes = [
     path: "/employee/dashboard",
     name: "EmployeeDashboard",
     component: () => import("../pages/employee/Dashboard.vue"),
-    meta: { requiresAuth: true, role: 'employee' }
+    meta: { requiresAuth: true, role: ['employee', 'freelancer'] }
   },
   {
     path: "/employee/projects",
     name: "EmployeeProjects",
     component: () => import("../pages/employee/ProjectList.vue"),
-    meta: { requiresAuth: true, role: 'employee' }
+    meta: { requiresAuth: true, role: ['employee', 'freelancer'] }
   },
   {
     path: "/employee/projects/:id",
     name: "EmployeeProjectDetails",
     component: () => import("../pages/employee/ProjectDetails.vue"),
-    meta: { requiresAuth: true, role: 'employee' }
+    meta: { requiresAuth: true, role: ['employee', 'freelancer'] }
   },
   {
     path: "/employee/messages",
     name: "EmployeeMessages",
     component: () => import("../pages/employee/Messages.vue"),
-    meta: { requiresAuth: true, role: 'employee' }
+    meta: { requiresAuth: true, role: ['employee', 'freelancer'] }
   },
   {
     path: "/employee/history",
     name: "EmployeeHistory",
     component: () => import("../pages/employee/History.vue"),
-    meta: { requiresAuth: true, role: 'employee' }
+    meta: { requiresAuth: true, role: ['employee', 'freelancer'] }
   },
   {
     path: "/employee/profile",
     name: "EmployeeProfile",
     component: () => import("../pages/employee/Profile.vue"),
-    meta: { requiresAuth: true, role: 'employee' }
+    meta: { requiresAuth: true, role: ['employee', 'freelancer'] }
   },
   // Client Routes
   {
@@ -181,53 +181,24 @@ const router = createRouter({
   routes,
 });
 
-// REPLACE the entire beforeEach block:
-router.beforeEach((to, from, next) => {
-  const isLoggedIn = authState.isLoggedIn;
-  const userRole = authState.user?.role?.toLowerCase();
-
-  // 1. Auth Guard
-  if (to.meta.requiresAuth && !isLoggedIn) {
-    return next({ name: "Login" });
-  }
-
-  // 2. Role Guard (Security Lock)
-  if (to.meta.role) {
-    const allowedRoles = Array.isArray(to.meta.role) ? to.meta.role : [to.meta.role];
-    if (!allowedRoles.includes(userRole)) {
-      if (userRole === 'client') return next({ name: "ClientDashboard" });
-      if (userRole === 'manager') return next({ name: "Dashboard" });
-      return next({ name: "Login" });
-    }
-  }
-
-  // 3. Prevent logged in users from seeing Login page
-  if (to.name === "Login" && isLoggedIn) {
-    if (userRole === 'manager') return next({ name: "Dashboard" });
-    if (userRole === 'ceo') return next({ name: "CEODashboard" });
-    if (userRole === 'client') return next({ name: "ClientDashboard" });
-    return next();
-  }
-
-  next();
-});
-
-// WITH THIS:
+// Global Security & Auth Guard
 router.beforeEach((to, from) => {
   const isLoggedIn = authState.isLoggedIn;
   const userRole = authState.user?.role?.toLowerCase();
 
-  // 1. Auth Guard
+  // 1. Auth Guard: Redirect to login if not authenticated
   if (to.meta.requiresAuth && !isLoggedIn) {
     return { name: "Login" };
   }
 
-  // 2. Role Guard (Security Lock)
+  // 2. Role Guard: Redirect to appropriate dashboard if role is not allowed
   if (to.meta.role) {
     const allowedRoles = Array.isArray(to.meta.role) ? to.meta.role : [to.meta.role];
     if (!allowedRoles.includes(userRole)) {
       if (userRole === 'client') return { name: "ClientDashboard" };
       if (userRole === 'manager') return { name: "Dashboard" };
+      if (userRole === 'ceo') return { name: "CEODashboard" };
+      if (userRole === 'employee' || userRole === 'freelancer') return { name: "EmployeeDashboard" };
       return { name: "Login" };
     }
   }
@@ -237,9 +208,9 @@ router.beforeEach((to, from) => {
     if (userRole === 'manager') return { name: "Dashboard" };
     if (userRole === 'ceo') return { name: "CEODashboard" };
     if (userRole === 'client') return { name: "ClientDashboard" };
+    if (userRole === 'employee' || userRole === 'freelancer') return { name: "EmployeeDashboard" };
   }
 
-  // Allow navigation
   return true;
 });
 

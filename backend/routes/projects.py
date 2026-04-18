@@ -7,11 +7,16 @@ projects_bp = Blueprint("projects", __name__, url_prefix="/api/projects")
 
 
 def serialize_project(p):
+    total_tasks = len(p.tasks)
+    completed_tasks = sum(1 for t in p.tasks if t.status == 'Done')
+    progress = int((completed_tasks / total_tasks) * 100) if total_tasks > 0 else 0
+
     return {
         "project_id": p.project_id,
         "title": p.title,
         "description": p.description,
         "status": p.status,
+        "progress": progress,
         "priority": p.priority,
         "deadline": p.deadline.isoformat() if p.deadline else None,
         "budget": float(p.budget) if p.budget else None,
@@ -29,7 +34,7 @@ def serialize_project(p):
             "name": p.manager.name,
             "email": p.manager.email
         } if p.manager else None,
-        "task_count": len(p.tasks),
+        "task_count": total_tasks,
         "team": [{
             "user_id": u.user_id,
             "name": u.name,
@@ -53,10 +58,15 @@ def serialize_project(p):
 def get_projects(current_user):
     query = Project.query
 
-    # Employees only see projects where they have assigned tasks
+    # Employees see projects where they are in the team OR have assigned tasks
     if current_user.role == "Employee":
-        assigned_project_ids = [t.project_id for t in current_user.assigned_tasks]
-        query = query.filter(Project.project_id.in_(assigned_project_ids))
+        rel_ids = list(set(
+            [p.project_id for p in current_user.team_projects] + 
+            [t.project_id for t in current_user.assigned_tasks]
+        ))
+        if not rel_ids:
+            return jsonify([]), 200
+        query = query.filter(Project.project_id.in_(rel_ids))
     
     # Clients only see their own projects (SECURITY FIX)
     elif current_user.role == "Client":
@@ -88,12 +98,24 @@ def get_projects(current_user):
 @projects_bp.route("/stats/overview", methods=["GET"])
 @token_required
 def get_stats(current_user):
+    query = Project.query
+    if current_user.role == "Employee":
+        rel_ids = list(set(
+            [p.project_id for p in current_user.team_projects] + 
+            [t.project_id for t in current_user.assigned_tasks]
+        ))
+        if not rel_ids:
+            return jsonify({"total": 0, "todo": 0, "in_progress": 0, "completed": 0, "blocked": 0}), 200
+        query = query.filter(Project.project_id.in_(rel_ids))
+    elif current_user.role == "Client":
+        query = query.filter_by(client_id=current_user.user_id)
+
     return jsonify({
-        "total": Project.query.count(),
-        "todo": Project.query.filter_by(status="Todo").count(),
-        "in_progress": Project.query.filter_by(status="InProgress").count(),
-        "completed": Project.query.filter_by(status="Completed").count(),
-        "blocked": Project.query.filter_by(status="Blocked").count(),
+        "total": query.count(),
+        "todo": query.filter_by(status="Todo").count(),
+        "in_progress": query.filter_by(status="InProgress").count(),
+        "completed": query.filter_by(status="Completed").count(),
+        "blocked": query.filter_by(status="Blocked").count(),
     }), 200
 
 
@@ -228,9 +250,6 @@ def get_project_comments(current_user, project_id):
     
     comments = Comment.query.filter_by(project_id=project_id).order_by(Comment.created_at.asc()).all()
 
-    if current_user.role == "Client":
-        comments = [c for c in comments if not c.is_internal]
-
     return jsonify([{
         "comment_id": c.comment_id,
         "message": c.message,
@@ -239,7 +258,8 @@ def get_project_comments(current_user, project_id):
         "created_at": c.created_at.isoformat(),
         "sender": {
             "user_id": c.sender_id,
-            "name": c.sender.name if c.sender else "Unknown"
+            "name": c.sender.name if c.sender else "Unknown",
+            "role": c.sender.role if c.sender else None
         }
     } for c in comments]), 200
 
@@ -306,23 +326,39 @@ def add_milestone(current_user, project_id):
 @projects_bp.route("/milestones/<int:milestone_id>", methods=["PUT", "DELETE"])
 @token_required
 def manage_milestone(current_user, milestone_id):
-    if current_user.role not in ["CEO", "Manager"]:
-        return jsonify({"error": "Unauthorized"}), 403
-    
     from models import Milestone
     m = Milestone.query.get_or_404(milestone_id)
+    project = Project.query.get(m.project_id)
+    
+    # Check permissions
+    is_manager = current_user.role in ["CEO", "Manager"]
+    is_team_member = current_user in project.team
+    
+    if not is_manager and not is_team_member:
+        return jsonify({"error": "Unauthorized"}), 403
     
     if request.method == "DELETE":
+        if not is_manager:
+            return jsonify({"error": "Only managers can delete milestones"}), 403
         db.session.delete(m)
         db.session.commit()
         return jsonify({"message": "Milestone deleted"}), 200
     
     data = request.get_json()
-    if "title" in data: m.title = data["title"]
-    if "description" in data: m.description = data["description"]
-    if "status" in data: m.status = data["status"]
-    if "due_date" in data:
-        m.due_date = date.fromisoformat(data["due_date"]) if data["due_date"] else None
+    
+    # Employees/Freelancers can only update status
+    if not is_manager:
+        if "status" in data:
+            m.status = data["status"]
+        else:
+            return jsonify({"error": "Employees can only update milestone status"}), 403
+    else:
+        # Managers have full update access
+        if "title" in data: m.title = data["title"]
+        if "description" in data: m.description = data["description"]
+        if "status" in data: m.status = data["status"]
+        if "due_date" in data:
+            m.due_date = date.fromisoformat(data["due_date"]) if data["due_date"] else None
         
     db.session.commit()
     return jsonify({"message": "Milestone updated"}), 200
