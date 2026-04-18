@@ -1,19 +1,22 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 
-const series = ref([
-  {
-    name: 'Completed Tasks',
-    data: [44, 55, 41, 67, 22, 43],
+const props = defineProps({
+  categories: {
+    type: Array,
+    default: () => ['Team A', 'Team B', 'Team C', 'Team D', 'Team E', 'Team F']
   },
-  {
-    name: 'Ongoing Tasks',
-    data: [13, 23, 20, 8, 13, 27],
-  },
-]);
+  series: {
+    type: Array,
+    default: () => [
+      { name: 'Completed Tasks', data: [44, 55, 41, 67, 22, 43] },
+      { name: 'Ongoing Tasks', data: [13, 23, 20, 8, 13, 27] }
+    ]
+  }
+});
 
-const chartOptions = ref({
+const chartOptions = computed(() => ({
   chart: {
     type: 'bar',
     height: 350,
@@ -31,7 +34,7 @@ const chartOptions = ref({
     },
   },
   xaxis: {
-    categories: ['Team A', 'Team B', 'Team C', 'Team D', 'Team E', 'Team F'],
+    categories: props.categories,
     axisBorder: {
       show: false,
     },
@@ -71,7 +74,7 @@ const chartOptions = ref({
   tooltip: {
     theme: 'dark',
   },
-});
+}));
 </script>
 
 <template>
@@ -85,7 +88,7 @@ const chartOptions = ref({
         type="bar"
         height="100%"
         :options="chartOptions"
-        :series="series"
+        :series="props.series"
       />
     </div>
   </div>

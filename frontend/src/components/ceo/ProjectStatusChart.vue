@@ -1,15 +1,28 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 
-const series = ref([45, 15, 10]); // Active, Completed, Delayed
+const props = defineProps({
+  series: {
+    type: Array,
+    default: () => [0, 0, 0]
+  },
+  labels: {
+    type: Array,
+    default: () => ['Active', 'Completed', 'Delayed']
+  }
+});
 
-const chartOptions = ref({
+const totalProjects = computed(() => {
+  return props.series.reduce((a, b) => a + b, 0).toString();
+});
+
+const chartOptions = computed(() => ({
   chart: {
     type: 'donut',
     height: 300,
   },
-  labels: ['Active', 'Completed', 'Delayed'],
+  labels: props.labels,
   colors: ['#5DEE92', '#3b82f6', '#f43f5e'],
   plotOptions: {
     pie: {
@@ -21,7 +34,7 @@ const chartOptions = ref({
             show: true,
             label: 'Total Projects',
             color: '#64748b',
-            formatter: () => '70',
+            formatter: () => totalProjects.value,
           },
         },
       },
@@ -46,7 +59,7 @@ const chartOptions = ref({
   tooltip: {
     theme: 'dark',
   },
-});
+}));
 </script>
 
 <template>
@@ -60,7 +73,7 @@ const chartOptions = ref({
         type="donut"
         height="100%"
         :options="chartOptions"
-        :series="series"
+        :series="props.series"
       />
     </div>
   </div>

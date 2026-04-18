@@ -18,8 +18,6 @@ const props = defineProps({
       :key="stat.label"
       :label="stat.label"
       :value="stat.value"
-      :trend="stat.trend"
-      :trend-type="stat.trendType"
       :icon="stat.icon"
     />
   </div>

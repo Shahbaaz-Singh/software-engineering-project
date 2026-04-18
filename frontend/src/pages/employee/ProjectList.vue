@@ -1,5 +1,6 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { getMyProjects } from '../../services/employeeService';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import ProjectCard from '../../components/project/ProjectCard.vue';
 import { Briefcase, Search, Filter, LayoutGrid, List } from 'lucide-vue-next';
@@ -8,17 +9,19 @@ const searchQuery = ref('');
 const activeTab = ref('all');
 const viewMode = ref('grid');
 
-const projects = [
-  { id: 1, name: 'SaaS Platform Redesign', description: 'Modernizing the user interface for our primary client platform.', status: 'In Progress', deadline: 'Mar 25', category: 'Design' },
-  { id: 2, name: 'E-commerce SEO', description: 'Optimizing organic search performance for the Nike Global store.', status: 'Review', deadline: 'Mar 28', category: 'Marketing' },
-  { id: 3, name: 'Web 3 Branding', description: 'Developing a new brand identity for a decentralized finance protocol.', status: 'In Progress', deadline: 'Apr 02', category: 'Branding' },
-  { id: 4, name: 'Mobile App Backend', description: 'Building a scalable API for a new social media application.', status: 'Completed', deadline: 'Mar 10', category: 'Development' },
-  { id: 5, name: 'Email Marketing', description: 'Monthly campaign management for a large tech enterprise.', status: 'Pending', deadline: 'Apr 15', category: 'Marketing' },
-  { id: 6, name: 'Logo Design', description: 'New visual identity for a green energy startup.', status: 'In Progress', deadline: 'Apr 05', category: 'Design' },
-];
+const projects = ref([]);
+
+onMounted(async () => {
+  try {
+    projects.value = await getMyProjects();
+    console.log("PROJECTS:", projects.value);
+  } catch (err) {
+    console.error(err);
+  }
+});
 
 const filteredProjects = computed(() => {
-  return projects.filter(p => {
+  return projects.value.filter(p => {
     const matchesSearch = p.name.toLowerCase().includes(searchQuery.value.toLowerCase());
     const matchesTab = activeTab.value === 'all' || p.status.toLowerCase() === activeTab.value.toLowerCase();
     return matchesSearch && matchesTab;

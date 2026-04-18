@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { Plus, Users, UserCheck, Zap, Coffee, Moon } from 'lucide-vue-next';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { Button, StatCard } from '../../components/ui';
@@ -7,17 +7,18 @@ import MemberCard from '../../components/team/MemberCard.vue';
 import MemberFilters from '../../components/team/MemberFilters.vue';
 import MemberDetailsModal from '../../components/team/MemberDetailsModal.vue';
 
+import { managerService } from '../../services/managerService';
+
 const searchQuery = ref('');
 const activeFilter = ref('all');
 const selectedMember = ref(null);
 const isModalOpen = ref(false);
 
-const stats = [
-  { label: 'Total Squad', value: '14', trend: 'Full-time', trendType: 'neutral', icon: Users },
-  { label: 'Working', value: '9', trend: '64%', trendType: 'up', icon: UserCheck },
-  { label: 'Benched', value: '3', trend: 'Ready', trendType: 'neutral', icon: Coffee },
-  { label: 'Squad XP', value: 'S+', trend: 'Top Tier', trendType: 'up', icon: Zap },
-];
+const stats = ref([
+  { label: 'Total Squad', value: '0', trend: 'Full-time', trendType: 'neutral', icon: Users },
+  { label: 'Working', value: '0', trend: '0%', trendType: 'up', icon: UserCheck },
+  { label: 'Benched', value: '0', trend: 'Ready', trendType: 'neutral', icon: Coffee },
+]);
 
 const filters = [
   { label: 'All Unit', value: 'all' },
@@ -26,16 +27,41 @@ const filters = [
   { label: 'Offline', value: 'offline' },
 ];
 
-const teamMembers = ref([
-  { id: 1, name: 'Aditi Sharma', role: 'Lead UI/UX', status: 'Working', projectsCount: 3, xp: 'Elite' },
-  { id: 2, name: 'Rohan Mehra', role: 'Fullstack Dev', status: 'Free', projectsCount: 0, xp: 'Pro' },
-  { id: 3, name: 'Chaitanya Reddy', role: 'Brand Strategist', status: 'Working', projectsCount: 1, xp: 'Veteran' },
-  { id: 4, name: 'Divya Nair', role: 'Project Manager', status: 'Working', projectsCount: 4, xp: 'Elite' },
-  { id: 5, name: 'Eshan Gupta', role: 'Backend Architect', status: 'Offline', projectsCount: 2, xp: 'Elite' },
-  { id: 6, name: 'Farah Khan', role: 'QA Engine', status: 'Free', projectsCount: 0, xp: 'Master' },
-  { id: 7, name: 'Gautam Singhania', role: 'Product Designer', status: 'Working', projectsCount: 2, xp: 'Pro' },
-  { id: 8, name: 'Ishani Bose', role: 'Frontend Dev', status: 'Working', projectsCount: 2, xp: 'Pro' },
-]);
+const teamMembers = ref([]);
+const isLoading = ref(true);
+
+const fetchTeam = async () => {
+  try {
+    const data = await managerService.getTeam();
+    teamMembers.value = data.map(u => ({
+      id: u.user_id,
+      name: u.name,
+      email: u.email,
+      role: u.role === 'CEO' ? 'Executive' : (u.role === 'Manager' ? 'Ops Manager' : 'Specialist'),
+      status: (u.active_task_count > 0 || u.project_count > 0) ? 'Working' : 'Free',
+      projectsCount: u.project_count || 0,
+      xp: u.project_count > 5 ? 'Elite' : (u.project_count > 2 ? 'Pro' : 'Junior'),
+      last_active: u.last_active,
+      skills: u.skills ? u.skills.split(',') : []
+    }));
+    
+    const total = teamMembers.value.length;
+    const working = teamMembers.value.filter(m => m.status === 'Working').length;
+    const free = teamMembers.value.filter(m => m.status === 'Free').length;
+    const workingPercent = total > 0 ? Math.round((working / total) * 100) : 0;
+    
+    stats.value[0].value = total.toString();
+    stats.value[1].value = working.toString();
+    stats.value[1].trend = `${workingPercent}%`;
+    stats.value[2].value = free.toString();
+  } catch (error) {
+    console.error('Failed to fetch team members', error);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+onMounted(fetchTeam);
 
 const filteredMembers = computed(() => {
   let filtered = teamMembers.value;
@@ -71,7 +97,7 @@ const openDetails = (member) => {
           <p class="text-[var(--text-muted)] mt-2 font-medium">Managing your elite core team and their deployments.</p>
         </div>
 
-        <Button class="bg-[var(--accent-color)] h-14 px-8 rounded-3xl font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-[var(--accent-color)]/30 group overflow-hidden relative">
+        <Button @click="$router.push('/create-user')" class="bg-[var(--accent-color)] h-14 px-8 rounded-3xl font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-[var(--accent-color)]/30 group overflow-hidden relative">
           <span class="relative z-10 flex items-center gap-2">
             <Plus class="h-5 w-5" />
             Recruit Member
@@ -93,8 +119,13 @@ const openDetails = (member) => {
         title="Member"
       />
 
+      <!-- Loading State -->
+      <div v-if="isLoading" class="flex justify-center items-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--accent-color)]"></div>
+      </div>
+
       <!-- Members Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
         <transition-group name="member-list">
           <MemberCard 
             v-for="member in filteredMembers" 

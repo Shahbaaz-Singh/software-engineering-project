@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
 import signin from "../pages/SigninForm.vue";
-import signup from "../pages/SignupForm.vue";
 import { authState } from "../store/auth";
 
 const routes = [
@@ -10,9 +9,10 @@ const routes = [
     component: signin,
   },
   {
-    path: "/signup",
-    name: "Signup",
-    component: signup,
+    path: "/create-user",
+    name: "CreateUser",
+    component: () => import("../pages/CreateUserPage.vue"),
+    meta: { requiresAuth: true }
   },
   // Manager Routes
   {
@@ -67,7 +67,7 @@ const routes = [
     path: "/settings",
     name: "Settings",
     component: () => import("../pages/manager/Settings.vue"),
-    meta: { requiresAuth: true, role: 'manager' }
+    meta: { requiresAuth: true, role: ['manager', 'ceo'] }
   },
   {
     path: "/notifications",
@@ -165,11 +165,12 @@ const routes = [
   {
     path: "/",
     redirect: (to) => {
-      if (!authState.isLoggedIn) return "/login";
-      if (authState.user.role === 'manager') return "/dashboard";
-      if (authState.user.role === 'ceo') return "/ceo/dashboard";
-      if (authState.user.role === 'employee' || authState.user.role === 'freelancer') return "/employee/dashboard";
-      if (authState.user.role === 'client') return "/client/dashboard";
+      if (!authState.isLoggedIn || !authState.user) return "/login";
+      const role = authState.user.role?.toLowerCase();
+      if (role === 'manager') return "/dashboard";
+      if (role === 'ceo') return "/ceo/dashboard";
+      if (role === 'employee' || role === 'freelancer') return "/employee/dashboard";
+      if (role === 'client') return "/client/dashboard";
       return "/login";
     },
   },
@@ -181,17 +182,34 @@ const router = createRouter({
 });
 
 router.beforeEach((to, from, next) => {
-  if (to.meta.requiresAuth && !authState.isLoggedIn) {
-    next({ name: "Login" });
-  } else if (to.name === "Login" && authState.isLoggedIn) {
-    if (authState.user.role === 'manager') next({ name: "Dashboard" });
-    else if (authState.user.role === 'ceo') next({ name: "CEODashboard" });
-    else if (authState.user.role === 'employee' || authState.user.role === 'freelancer') next({ name: "EmployeeDashboard" });
-    else if (authState.user.role === 'client') next({ name: "ClientDashboard" });
-    else next();
-  } else {
-    next();
+  const isLoggedIn = authState.isLoggedIn;
+  const userRole = authState.user?.role?.toLowerCase();
+
+  // 1. Auth Guard
+  if (to.meta.requiresAuth && !isLoggedIn) {
+    return next({ name: "Login" });
   }
+
+  // 2. Role Guard (Security Lock)
+  if (to.meta.role) {
+    const allowedRoles = Array.isArray(to.meta.role) ? to.meta.role : [to.meta.role];
+    if (!allowedRoles.includes(userRole)) {
+      // If client tries to access manager route, send them back to client dashboard
+      if (userRole === 'client') return next({ name: "ClientDashboard" });
+      if (userRole === 'manager') return next({ name: "Dashboard" });
+      return next({ name: "Login" });
+    }
+  }
+
+  // 3. Prevent logged in users from seeing Login page
+  if (to.name === "Login" && isLoggedIn) {
+    if (userRole === 'manager') return next({ name: "Dashboard" });
+    if (userRole === 'ceo') return next({ name: "CEODashboard" });
+    if (userRole === 'client') return next({ name: "ClientDashboard" });
+    return next();
+  }
+
+  next();
 });
 
 export default router;

@@ -310,14 +310,14 @@ const setActiveProject = (id) => {
               </div>
 
               <!-- Message Bubble -->
-              <div :class="['flex w-full mb-4', msg.sender === 'me' ? 'justify-end' : 'justify-start']">
+              <div :class="['flex w-full mb-8', msg.sender === 'me' ? 'justify-end' : 'justify-start']">
                 <div :class="[
-                  'group max-w-[80%] md:max-w-[70%] rounded-3xl p-4 shadow-sm transition-all hover:shadow-md relative',
+                  'group max-w-[80%] md:max-w-[70%] px-6 py-4 transition-all relative',
                   msg.sender === 'me' 
-                    ? 'bg-[var(--accent-color)] text-white rounded-tr-none' 
-                    : 'bg-white border border-[var(--border-color)] text-[var(--text-main)] rounded-tl-none'
+                    ? 'text-right border-r-2 border-[var(--accent-color)] hover:border-r-4' 
+                    : 'text-left border-l-2 border-[var(--border-color)] hover:border-l-4'
                 ]">
-                  <p class="text-sm leading-relaxed whitespace-pre-wrap font-medium">{{ msg.text }}</p>
+                  <p class="text-[15px] leading-relaxed whitespace-pre-wrap font-semibold text-[var(--text-main)] transition-all">{{ msg.text }}</p>
                   
                   <div :class="['flex items-center gap-1.5 mt-2 opacity-60', msg.sender === 'me' ? 'justify-end' : 'justify-start']">
                     <span class="text-[10px] font-bold">{{ msg.time }}</span>
@@ -333,7 +333,7 @@ const setActiveProject = (id) => {
 
           <!-- Typing Indicator -->
           <div v-if="isTyping" class="flex justify-start mb-4 animate-in slide-in-from-left duration-300">
-            <div class="bg-white border border-[var(--border-color)] rounded-2xl p-3 flex items-center gap-1.5 shadow-sm">
+            <div class="bg-transparent border-l-2 border-[var(--border-color)] pl-6 py-3 flex items-center gap-1.5">
               <span class="w-1.5 h-1.5 bg-[var(--accent-color)] rounded-full animate-bounce"></span>
               <span class="w-1.5 h-1.5 bg-[var(--accent-color)] rounded-full animate-bounce [animation-delay:0.2s]"></span>
               <span class="w-1.5 h-1.5 bg-[var(--accent-color)] rounded-full animate-bounce [animation-delay:0.4s]"></span>

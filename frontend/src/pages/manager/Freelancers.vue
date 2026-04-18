@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { Plus, Globe, Star, Zap, DollarSign, Search } from 'lucide-vue-next';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { Button, StatCard } from '../../components/ui';
@@ -7,17 +7,18 @@ import MemberCard from '../../components/team/MemberCard.vue';
 import MemberFilters from '../../components/team/MemberFilters.vue';
 import MemberDetailsModal from '../../components/team/MemberDetailsModal.vue';
 
+import { managerService } from '../../services/managerService';
+
 const searchQuery = ref('');
 const activeFilter = ref('all');
 const selectedMember = ref(null);
 const isModalOpen = ref(false);
 
-const stats = [
-  { label: 'Network Size', value: '124', trend: 'Global', trendType: 'neutral', icon: Globe },
+const stats = ref([
+  { label: 'Network Size', value: '0', trend: 'Global', trendType: 'neutral', icon: Globe },
   { label: 'Avg Rating', value: '4.9', trend: '+0.2', trendType: 'up', icon: Star },
-  { label: 'Active Now', value: '18', trend: 'Working', trendType: 'up', icon: Zap },
-  { label: 'Avg Rate', value: '$45', trend: '/ hour', trendType: 'neutral', icon: DollarSign },
-];
+  { label: 'Active Now', value: '0', trend: 'Working', trendType: 'up', icon: Zap },
+]);
 
 const filters = [
   { label: 'All Talent', value: 'all' },
@@ -26,14 +27,40 @@ const filters = [
   { label: 'Offline', value: 'offline' },
 ];
 
-const freelancers = ref([
-  { id: 101, name: 'Satoshi Nakamoto', role: 'Blockchain Dev', status: 'Working', projectsCount: 1, xp: 'Elite', rate: '$150/hr' },
-  { id: 102, name: 'Vitalik Buterin', role: 'Smart Contract Auditor', status: 'Free', projectsCount: 0, xp: 'Master', rate: '$120/hr' },
-  { id: 103, name: 'Jack Dorsey', role: 'Product Lead', status: 'Working', projectsCount: 2, xp: 'Veteran', rate: '$200/hr' },
-  { id: 104, name: 'Naval Ravikant', role: 'Growth Strategist', status: 'Free', projectsCount: 0, xp: 'Elite', rate: '$500/hr' },
-  { id: 105, name: 'Lex Fridman', role: 'AI Researcher', status: 'Offline', projectsCount: 0, xp: 'Expert', rate: '$300/hr' },
-  { id: 106, name: 'Amjad Masad', role: 'Cloud Architect', status: 'Working', projectsCount: 3, xp: 'Elite', rate: '$180/hr' },
-]);
+const freelancers = ref([]);
+const isLoading = ref(true);
+
+const fetchFreelancers = async () => {
+  try {
+    const data = await managerService.getFreelancers();
+    freelancers.value = data.map(u => ({
+      id: u.user_id,
+      name: u.name,
+      email: u.email,
+      role: u.skills || 'Freelancer',
+      status: (u.active_task_count > 0 || u.project_count > 0) ? 'Working' : 'Free',
+      projectsCount: u.project_count || 0,
+      xp: u.project_count > 5 ? 'Senior' : (u.project_count > 2 ? 'Mid' : 'Entry'),
+      rate: u.company || 'N/A', 
+      skills: u.skills ? u.skills.split(',') : [],
+      rating: u.rating || 5.0
+    }));
+    
+    const total = freelancers.value.length;
+    const active = freelancers.value.filter(f => f.status === 'Working').length;
+    const avgRating = total > 0 ? (freelancers.value.reduce((acc, f) => acc + f.rating, 0) / total).toFixed(1) : '5.0';
+    
+    stats.value[0].value = total.toString();
+    stats.value[1].value = avgRating;
+    stats.value[2].value = active.toString();
+  } catch (error) {
+    console.error('Failed to fetch freelancers', error);
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+onMounted(fetchFreelancers);
 
 const filteredFreelancers = computed(() => {
   let filtered = freelancers.value;
@@ -69,7 +96,7 @@ const openDetails = (member) => {
           <p class="text-[var(--text-muted)] mt-2 font-medium">Access our verified pool of specialized talent on-demand.</p>
         </div>
 
-        <Button class="bg-violet-600 hover:bg-violet-700 h-14 px-8 rounded-3xl font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-violet-500/30 group overflow-hidden relative">
+        <Button @click="$router.push('/create-user')" class="bg-violet-600 hover:bg-violet-700 h-14 px-8 rounded-3xl font-black uppercase tracking-widest text-[10px] shadow-2xl shadow-violet-500/30 group overflow-hidden relative">
           <span class="relative z-10 flex items-center gap-2">
             <Plus class="h-5 w-5" />
             Hire Talent
@@ -91,8 +118,13 @@ const openDetails = (member) => {
         title="Freelancer"
       />
 
+      <!-- Loading State -->
+      <div v-if="isLoading" class="flex justify-center items-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-violet-500"></div>
+      </div>
+
       <!-- Freelancers Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
         <transition-group name="member-list">
           <MemberCard 
             v-for="freelancer in filteredFreelancers" 

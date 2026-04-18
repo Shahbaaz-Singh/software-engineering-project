@@ -12,11 +12,12 @@ defineProps({
 
 const getStatusColor = (status) => {
   switch (status.toLowerCase()) {
-    case 'in progress': return 'emerald';
-    case 'pending': return 'amber';
-    case 'review': return 'blue';
-    case 'completed': return 'slate';
-    default: return 'green';
+    case 'in progress': return 'info';
+    case 'pending': return 'default';
+    case 'review': return 'review';
+    case 'completed':
+    case 'done': return 'success';
+    default: return 'default';
   }
 };
 </script>

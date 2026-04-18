@@ -1,5 +1,8 @@
 <script setup>
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import { getCompletedProjects } from "../../services/employeeService";
+
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import Card from '../../components/ui/Card.vue';
 import Badge from '../../components/ui/Badge.vue';
@@ -7,12 +10,31 @@ import { History, Search, Download, ExternalLink, Star } from 'lucide-vue-next';
 
 const router = useRouter();
 
-const completedProjects = [
-  { id: 101, name: 'Brand Identity - SolarTech', client: 'Sonal Varma', date: 'Jan 2026', rating: 5, role: 'Lead UI/UX' },
-  { id: 102, name: 'Web-App - CryptoPay', client: 'Vikram K.', date: 'Dec 2025', rating: 4.8, role: 'Frontend Developer' },
-  { id: 103, name: 'SEO Campaign - FitLife', client: 'Sameer Mehta', date: 'Nov 2025', rating: 5, role: 'Digital Strategist' },
-];
+// ✅ REAL DATA
+const completedProjects = ref([]);
 
+// ✅ FETCH DATA
+onMounted(async () => {
+  try {
+    const data = await getCompletedProjects();
+
+    completedProjects.value = data.map(p => ({
+      id: p.project_id,
+      name: p.name,
+      client: p.client_name || "Client",
+      date: p.created_at ? new Date(p.created_at).toLocaleDateString() : "",
+      rating: 5,   // 🔥 backend doesn't provide → keep static
+      role: "Employee" // 🔥 backend doesn't provide → keep static
+    }));
+
+    console.log("COMPLETED:", completedProjects.value);
+
+  } catch (err) {
+    console.error(err);
+  }
+});
+
+// NAVIGATION
 const navigateToDetails = (id) => {
   router.push({ name: 'EmployeeProjectDetails', params: { id } });
 };

@@ -41,9 +41,11 @@ defineProps({
           <span 
             class="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border border-solid self-start md:self-center"
             :class="[
-              milestone.status === 'completed' 
+              milestone.status === 'completed' || milestone.status === 'done' || milestone.status === 'complete'
                 ? 'bg-[#5DEE92]/10 text-[#5DEE92] border-[#5DEE92]/20' 
-                : 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+                : milestone.status === 'inprogress'
+                ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
             ]"
           >
             {{ milestone.status }}

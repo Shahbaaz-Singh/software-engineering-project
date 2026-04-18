@@ -6,7 +6,8 @@ import {
   ExternalLink,
   Zap,
   Coffee,
-  Moon
+  Moon,
+  Star
 } from 'lucide-vue-next';
 import { Card, Badge, Avatar } from '../ui';
 
@@ -81,7 +82,10 @@ const getStatusIcon = (status) => {
               }"
             ></div>
           </div>
-          <h3 class="text-xl font-black text-[var(--text-main)] tracking-tight mb-1 group-hover:text-[var(--accent-color)] transition-colors">{{ member.name }}</h3>
+          <h3 class="text-xl font-black text-[var(--text-main)] tracking-tight mb-1 group-hover:text-[var(--accent-color)] transition-colors">
+            {{ member.name }}
+            <span v-if="member.active_task_count >= 3" title="High Workload" class="ml-1">⚠️</span>
+          </h3>
           <p class="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] opacity-60">{{ member.role }}</p>
         </div>
 
@@ -94,6 +98,11 @@ const getStatusIcon = (status) => {
           <div class="bg-[var(--bg-main)]/50 p-3 rounded-2xl border border-[var(--border-color)]/50 text-center">
             <p class="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-tighter mb-1">XP</p>
             <p class="text-lg font-black text-[var(--text-main)]">{{ member.xp || 'N/A' }}</p>
+          </div>
+          <div v-if="member.rating" class="col-span-2 bg-amber-500/5 p-3 rounded-2xl border border-amber-500/10 text-center flex items-center justify-center gap-2">
+            <Star class="h-3 w-3 text-amber-500 fill-amber-500" />
+            <span class="text-sm font-black text-[var(--text-main)]">{{ member.rating }}</span>
+            <span class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Rating</span>
           </div>
         </div>
 

@@ -14,8 +14,24 @@ def serialize_user(u, include_private=False):
         "role": u.role,
         "is_freelancer": u.is_freelancer,
         "skills": u.skills,
+        "bio": u.bio,
+        "rating": float(u.rating) if u.rating else 5.0,
         "phone": u.phone if include_private else None,
-        "created_at": u.created_at.isoformat()
+        "company": u.company,
+        "industry": u.industry,
+        "location": u.location,
+        "website": u.website,
+        "github": u.github,
+        "linkedin": u.linkedin,
+        "twitter": u.twitter,
+        "active_task_count": u.active_task_count,
+        "project_count": len(set(
+            [p.project_id for p in u.team_projects] + 
+            [p.project_id for p in u.managed_projects] + 
+            [t.project_id for t in u.assigned_tasks]
+        )),
+        "created_at": u.created_at.isoformat(),
+        "last_active": "Active now" # Mocking for now, could be derived from tasks/comments
     }
 
 
@@ -102,6 +118,14 @@ def update_user(current_user, user_id):
     if "name" in data:     user.name = data["name"]
     if "phone" in data:    user.phone = data["phone"]
     if "skills" in data:   user.skills = data["skills"]
+    if "bio" in data:      user.bio = data["bio"]
+    if "company" in data:  user.company = data["company"]
+    if "industry" in data: user.industry = data["industry"]
+    if "location" in data: user.location = data["location"]
+    if "website" in data:  user.website = data["website"]
+    if "github" in data:   user.github = data["github"]
+    if "linkedin" in data: user.linkedin = data["linkedin"]
+    if "twitter" in data:  user.twitter = data["twitter"]
     if "password" in data: user.password = generate_password_hash(data["password"])
 
     if current_user.role == "CEO":

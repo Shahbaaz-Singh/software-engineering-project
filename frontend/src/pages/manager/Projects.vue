@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { 
   Plus, 
   Briefcase, 
@@ -14,87 +14,68 @@ import ProjectCard from '../../components/projects/ProjectCard.vue';
 import ProjectFilters from '../../components/projects/ProjectFilters.vue';
 import CreateProjectModal from '../../components/projects/CreateProjectModal.vue';
 
+import { managerService } from '../../services/managerService';
+
 const isCreateModalOpen = ref(false);
 const searchQuery = ref('');
 const activeFilter = ref('all');
 
-const stats = [
-  { label: 'Active Projects', value: '18', trend: '+3', trendType: 'up', icon: Rocket },
-  { label: 'Completion Rate', value: '92%', trend: '+4%', trendType: 'up', icon: CheckCircle2 },
-  { label: 'Upcoming Deadlines', value: '5', trend: 'Next 7 days', trendType: 'neutral', icon: Clock },
-  { label: 'Avg. Velocity', value: '24', trend: 'Tasks/Week', trendType: 'neutral', icon: Layers },
-];
+const stats = ref([
+  { label: 'Active Projects', value: '0', trend: '+0', trendType: 'neutral', icon: Rocket },
+  { label: 'Completion Rate', value: '0%', trend: '+0%', trendType: 'neutral', icon: CheckCircle2 },
+  { label: 'Total Tasks', value: '0', trend: 'In all projects', trendType: 'neutral', icon: Layers },
+]);
 
 const categories = [
-  { label: 'All Projects', value: 'all' },
-  { label: 'In Progress', value: 'in progress' },
-  { label: 'Reviewing', value: 'reviewing' },
-  { label: 'Completed', value: 'completed' },
-  { label: 'On Hold', value: 'on hold' },
+  { label: 'All Operations', value: 'all' },
+  { label: 'In Progress', value: 'InProgress' },
+  { label: 'Completed', value: 'Completed' },
+  { label: 'Blocked', value: 'Blocked' },
 ];
 
-const projects = ref([
-  { 
-    id: 1, 
-    name: 'Brand Refresh 2026', 
-    client: 'Tata Group', 
-    status: 'In Progress', 
-    progress: 75, 
-    deadline: 'Mar 25',
-    team: ['Aditi', 'Rohan', 'Chaitanya', 'Divya']
-  },
-  { 
-    id: 2, 
-    name: 'Jio SaaS UX Audit', 
-    client: 'Reliance Jio', 
-    status: 'Reviewing', 
-    progress: 40, 
-    deadline: 'Apr 12',
-    team: ['Eshan', 'Farah']
-  },
-  { 
-    id: 3, 
-    name: 'Crypto Web Interface', 
-    client: 'Infosys', 
-    status: 'Completed', 
-    progress: 100, 
-    deadline: 'Mar 15',
-    team: ['Gautam', 'Ishani', 'Karan']
-  },
-  { 
-    id: 4, 
-    name: 'Wipro Mobile App', 
-    client: 'Wipro', 
-    status: 'In Progress', 
-    progress: 15, 
-    deadline: 'May 30',
-    team: ['Latika', 'Mehul', 'Nikhil', 'Ojas']
-  },
-  { 
-    id: 5, 
-    name: 'HCL Dashboard', 
-    client: 'HCL Tech', 
-    status: 'On Hold', 
-    progress: 60, 
-    deadline: 'Jun 10',
-    team: ['Pranav', 'Riya']
-  },
-  { 
-    id: 6, 
-    name: 'Mahindra Portal', 
-    client: 'Mahindra', 
-    status: 'In Progress', 
-    progress: 88, 
-    deadline: 'Mar 20',
-    team: ['Sameer', 'Tanvi', 'Uday']
+const projects = ref([]);
+const isLoading = ref(true);
+
+const fetchProjects = async () => {
+  try {
+    const data = await managerService.getAllProjects();
+    // Only show InProgress, Completed, or Blocked on the Projects page
+    const projectData = data.filter(p => p.status !== 'Todo');
+    
+    projects.value = projectData.map(p => ({
+      id: p.project_id,
+      name: p.title,
+      client: p.client?.name || 'Unknown',
+      status: p.status,
+      progress: p.status === 'Completed' ? 100 : (p.status === 'InProgress' ? 50 : 10),
+      deadline: p.deadline ? new Date(p.deadline).toLocaleDateString() : 'No Deadline',
+      team: p.team && p.team.length > 0 ? p.team.map(m => m.name) : (p.manager ? [p.manager.name] : ['Unassigned'])
+    }));
+
+    // Update stats based on fetched projects
+    const total = projects.value.length;
+    const completed = projectData.filter(p => p.status === 'Completed').length;
+    const active = projectData.filter(p => p.status === 'InProgress').length;
+    const completionRate = total ? Math.round((completed / total) * 100) : 0;
+    
+    stats.value[0].value = active.toString();
+    stats.value[1].value = `${completionRate}%`;
+    stats.value[2].value = projectData.reduce((acc, p) => acc + (p.task_count || 0), 0).toString();
+  } catch (error) {
+    console.error('Failed to fetch projects', error);
+  } finally {
+    isLoading.value = false;
   }
-]);
+};
+
+onMounted(fetchProjects);
 
 const filteredProjects = computed(() => {
   let filtered = projects.value;
   
   if (activeFilter.value !== 'all') {
-    filtered = filtered.filter(p => p.status.toLowerCase() === activeFilter.value);
+    // Exact match for the status value from categories
+    filtered = filtered.filter(p => p.status === activeFilter.value);
   }
   
   if (searchQuery.value) {
@@ -159,8 +140,14 @@ const filteredProjects = computed(() => {
         />
       </div>
 
+      <!-- Loading State -->
+      <div v-if="isLoading" class="flex justify-center items-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--accent-color)]"></div>
+      </div>
+
       <!-- Projects Grid -->
       <transition-group 
+        v-else
         name="project-list" 
         tag="div" 
         class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-8"

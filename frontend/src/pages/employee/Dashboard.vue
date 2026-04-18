@@ -1,5 +1,6 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted, computed } from 'vue';
+import { getEmployeeDashboardData } from "../../services/employeeService";
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import StatsGrid from '../../components/dashboard/StatsGrid.vue';
 import ActivityFeed from '../../components/dashboard/ActivityFeed.vue';
@@ -7,18 +8,48 @@ import ProjectCard from '../../components/project/ProjectCard.vue';
 import { Briefcase, CheckCircle, Clock, Star, ArrowRight } from 'lucide-vue-next';
 import { authState } from '../../store/auth';
 
-const stats = [
-  { label: 'Active Projects', value: '12', trend: '+2', trendType: 'up', icon: Briefcase },
-  { label: 'Tasks Completed', value: '48', trend: '+12', trendType: 'up', icon: CheckCircle },
-  { label: 'Hours Logged', value: '164h', trend: '+20h', trendType: 'up', icon: Clock },
-  { label: 'Performance', value: '4.9', trend: '+0.2', trendType: 'up', icon: Star },
-];
+const data = ref(null);
 
-const recentProjects = [
-  { id: 1, name: 'SaaS Platform Redesign', description: 'Modernizing the user interface for our primary client platform.', status: 'In Progress', deadline: 'Mar 25' },
-  { id: 2, name: 'E-commerce SEO', description: 'Optimizing organic search performance for the Nike Global store.', status: 'Review', deadline: 'Mar 28' },
-  { id: 3, name: 'Web 3 Branding', description: 'Developing a new brand identity for a decentralized finance protocol.', status: 'In Progress', deadline: 'Apr 02' },
-];
+onMounted(async () => {
+  try {
+    data.value = await getEmployeeDashboardData();
+    console.log("API DATA:", data.value);
+  } catch (err) {
+    console.error(err);
+  }
+});
+
+const stats = computed(() => {
+  if (!data.value) return [];
+
+  return [
+    {
+      label: 'Total Projects',
+      value: data.value.stats.total,
+      icon: Briefcase
+    },
+    {
+      label: 'In Progress',
+      value: data.value.stats.in_progress,
+      icon: Clock
+    },
+    {
+      label: 'Completed',
+      value: data.value.stats.completed,
+      icon: CheckCircle
+    },
+    {
+      label: 'Blocked',
+      value: data.value.stats.blocked,
+      icon: Star
+    }
+  ];
+});
+
+const recentProjects = computed(() => {
+  return data.value?.activeProjects || [];
+});
+
 </script>
 
 <template>
