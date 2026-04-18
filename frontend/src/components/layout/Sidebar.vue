@@ -85,7 +85,8 @@ defineEmits(['close']);
       <!-- Logo Header -->
       <div class="flex h-16 items-center justify-between px-6 bg-[var(--bg-card)] border-b border-[var(--border-color)]">
         <div class="flex items-center gap-2">
-          <img src="/logo.jpg" alt="Logo" class="h-10 w-10 object-contain" />
+          <img src="/logo.jpg" alt="Logo" class="h-10 w-10 object-contain logo-light" />
+          <img src="/logo-dark.png" alt="Logo" class="h-10 w-10 object-contain logo-dark" />
           <span class="text-xl font-bold text-[var(--text-main)] tracking-tight">CreativeCloud</span>
         </div>
         <button @click="$emit('close')" class="lg:hidden p-1 rounded-md hover:bg-[var(--bg-main)] text-[var(--text-muted)]">
