@@ -1,0 +1,2770 @@
+openapi: 3.0.3
+
+info:
+  title: CreativeCloud – Business Operations Platform API
+  description: |
+    REST API for the **CreativeCloud** Business Operations Platform built for digital marketing agencies.
+
+    ## Overview
+    This API supports a multi-role project management system serving five user personas:
+    **CEO**, **Manager**, **Employee**, **Freelancer** (stored as Employee with `is_freelancer=true`), and **Client**.
+
+    ## Authentication
+    All protected endpoints require a **Bearer JWT token** obtained from `POST /api/auth/login`.
+    Include it in the `Authorization` header:
+    ```
+    Authorization: Bearer <token>
+    ```
+    Tokens expire after **7 days**.
+
+    ## Role-Based Access Control
+    | Role        | Create Users| Manage Projects | Manage Tasks | View All Data     | Client Portal Access |
+    |-------------|-------------|-----------------|--------------|-------------------|----------------------|
+    | CEO         | Yes         | Yes             | Yes          | Yes               | No                   |
+    | Manager     | Limited     | Yes             | Yes          | Yes               | No                   |
+    | Employee    | No          | No              | Own Only     | Own Only          | No                   |
+    | Freelancer  | No          | No              | Own Only     | Own Only          | No                   |
+    | Client      | No          | No              | No           | Own Projects Only | Yes                  |
+
+    ## User Story Mapping
+    | Story | Title | Key Endpoints |
+    |-------|-------|---------------|
+    | US-1  | Self-Service Project Submission | `POST /api/clients/request-project` |
+    | US-2  | Real-Time Status Dashboard | `GET /api/clients/dashboard-stats`, `GET /api/clients/my-projects` |
+    | US-3  | AI-Powered Task Breakdown | `POST /api/clients/request-project` (Gemini AI summary) |
+    | US-4  | Skills-Based Team Directory | `GET /api/users/team`, `GET /api/users/freelancers` |
+    | US-5  | Automatic Workload Tracking | `GET /api/manager/dashboard` |
+    | US-6  | Employee Task Dashboard | `GET /api/projects/`, `GET /api/tasks/{task_id}` |
+    | US-7  | Team Visibility Board | `GET /api/users/team`, `GET /api/manager/dashboard` |
+    | US-8  | Centralized Communication Thread | `POST /api/comments/`, `GET /api/comments/project/{id}` |
+    | US-9  | Limited Freelancer Access | Role-filtered `GET /api/projects/` |
+    | US-10 | Feedback Loop Visibility | `GET /api/comments/task/{task_id}`, `PATCH /api/tasks/{id}/status` |
+    | US-11 | Project History Search | `GET /api/search/`, `GET /api/clients/my-projects` |
+    | US-12 | CEO Overview Dashboard | `GET /api/ceo/dashboard` |
+
+    ## Version History
+    - **v1.0.0** – Initial API documentation (Milestone 2)
+    - **v2.0.0** – Full route coverage including CEO dashboard, client portal, search, comments, milestones, team management, and agency settings (Milestone 3+)
+
+  version: 2.0.0
+  contact:
+    name: Team 14 – BS Data Science & Applications, IIT Madras
+  license:
+    name: Academic Project
+
+servers:
+  - url: http://localhost:5000
+    description: Local development server
+  - url: http://127.0.0.1:5000
+    description: Local development server (alternate)
+
+tags:
+  - name: Auth
+    description: Authentication – login, user creation, and current user info
+  - name: CEO
+    description: CEO-only strategic dashboard and analytics (US-12)
+  - name: Manager
+    description: Manager operational dashboard and agency settings (US-5, US-7)
+  - name: Projects
+    description: Full project CRUD, team management, and milestones (US-6, US-9)
+  - name: Tasks
+    description: Task creation, updates, and status management (US-6, US-10)
+  - name: Comments
+    description: Centralized project and task communication threads (US-8, US-10)
+  - name: Users
+    description: User directory, team, freelancers, and client lists (US-4, US-7)
+  - name: Clients
+    description: Client-facing portal – project requests, tracking, and messaging (US-1, US-2, US-3, US-11)
+  - name: Search
+    description: Global search across projects and users (US-11)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SECURITY SCHEMES
+# ─────────────────────────────────────────────────────────────────────────────
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token obtained from POST /api/auth/login
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # REUSABLE SCHEMAS
+  # ──────────────────────────────────────────────────────────────────────────
+  schemas:
+
+    # ── Enumerations ──────────────────────────────────────────────────────────
+    UserRole:
+      type: string
+      enum: [ceo, manager, employee, freelancer, client]
+      description: Role as returned by the API (lowercase). Freelancers are stored as Employee with is_freelancer=true.
+
+    ProjectStatus:
+      type: string
+      enum: [Todo, InProgress, Completed, Blocked]
+
+    TaskStatus:
+      type: string
+      enum: [Todo, InProgress, Blocked, Review, Done]
+
+    Priority:
+      type: string
+      enum: [Low, Medium, High]
+
+    # ── Core User ─────────────────────────────────────────────────────────────
+    UserSummary:
+      type: object
+      description: Lightweight user reference embedded in other resources
+      properties:
+        user_id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Arjun Sharma
+        email:
+          type: string
+          format: email
+          example: arjun@creativecloud.ai
+
+    UserFull:
+      type: object
+      description: Full user profile returned by /api/users endpoints
+      properties:
+        user_id:
+          type: integer
+          example: 3
+        name:
+          type: string
+          example: Rohan Verma
+        email:
+          type: string
+          format: email
+          example: rohan@creativecloud.ai
+        role:
+          $ref: '#/components/schemas/UserRole'
+        is_freelancer:
+          type: boolean
+          example: false
+        skills:
+          type: string
+          nullable: true
+          example: "SEO, Copywriting, Analytics"
+        bio:
+          type: string
+          nullable: true
+          example: Passionate about digital marketing.
+        rating:
+          type: number
+          format: float
+          example: 4.8
+        phone:
+          type: string
+          nullable: true
+          description: Only returned when requester is CEO/Manager or viewing own profile
+          example: "+91-9876543210"
+        company:
+          type: string
+          nullable: true
+          example: CreativeCloud Agency
+        industry:
+          type: string
+          nullable: true
+          example: Digital Marketing
+        location:
+          type: string
+          nullable: true
+          example: Bangalore, India
+        website:
+          type: string
+          nullable: true
+          example: https://rohan.dev
+        github:
+          type: string
+          nullable: true
+          example: https://github.com/rohanv
+        linkedin:
+          type: string
+          nullable: true
+          example: https://linkedin.com/in/rohanv
+        twitter:
+          type: string
+          nullable: true
+          example: https://twitter.com/rohanv
+        active_task_count:
+          type: integer
+          example: 3
+        project_count:
+          type: integer
+          example: 5
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-01-15T10:30:00"
+        last_active:
+          type: string
+          example: "Active now"
+
+    # ── Milestone ─────────────────────────────────────────────────────────────
+    MilestoneSummary:
+      type: object
+      description: Milestone as returned in client-facing project serialization
+      properties:
+        title:
+          type: string
+          example: "Design Phase Complete"
+        status:
+          type: string
+          enum: [completed, pending]
+          example: completed
+        date:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-03-15"
+        description:
+          type: string
+          nullable: true
+          example: "All design assets finalized and approved."
+
+    MilestoneFull:
+      type: object
+      description: Milestone as returned in internal project serialization
+      properties:
+        milestone_id:
+          type: integer
+          example: 7
+        title:
+          type: string
+          example: "Design Phase Complete"
+        description:
+          type: string
+          nullable: true
+          example: "All design assets finalized and approved."
+        status:
+          type: string
+          example: "upcoming"
+        due_date:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-03-15"
+
+    # ── Task ──────────────────────────────────────────────────────────────────
+    TaskSummary:
+      type: object
+      description: Task embedded within project responses
+      properties:
+        task_id:
+          type: integer
+          example: 10
+        title:
+          type: string
+          example: "Write landing page copy"
+        description:
+          type: string
+          nullable: true
+          example: "500-word SEO-optimised copy for home page."
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        hours:
+          type: number
+          format: float
+          nullable: true
+          example: 4.5
+        due_date:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-04-20"
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-03-01T09:00:00"
+        assignee:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/UserSummary'
+
+    TaskFull:
+      allOf:
+        - $ref: '#/components/schemas/TaskSummary'
+        - type: object
+          properties:
+            project_id:
+              type: integer
+              example: 5
+            assignee:
+              nullable: true
+              type: object
+              properties:
+                user_id:
+                  type: integer
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+
+    # ── Project ───────────────────────────────────────────────────────────────
+    ProjectInternal:
+      type: object
+      description: Full project object returned to CEO / Manager / Employee
+      properties:
+        project_id:
+          type: integer
+          example: 5
+        title:
+          type: string
+          example: "Brand Identity Design"
+        description:
+          type: string
+          nullable: true
+          example: "Create complete brand identity including logo, color palette, and guidelines."
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        deadline:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-04-15"
+        budget:
+          type: number
+          format: float
+          nullable: true
+          example: 95000.00
+        ai_summary:
+          type: string
+          nullable: true
+          example: "Brand identity project for a fintech startup with high priority and tight deadline."
+        file_path:
+          type: string
+          nullable: true
+          example: "5_20260301_brief.pdf"
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-01-10T08:00:00"
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+        client:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/UserSummary'
+        manager:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/UserSummary'
+        task_count:
+          type: integer
+          example: 8
+        team:
+          type: array
+          items:
+            type: object
+            properties:
+              user_id:
+                type: integer
+              name:
+                type: string
+              email:
+                type: string
+                format: email
+              role:
+                type: string
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/MilestoneFull'
+
+    ProjectClient:
+      type: object
+      description: Project object as returned to the client portal
+      properties:
+        project_id:
+          type: integer
+          example: 5
+        title:
+          type: string
+          example: "Brand Identity Design"
+        description:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        deadline:
+          type: string
+          format: date
+          nullable: true
+        budget:
+          type: number
+          format: float
+          nullable: true
+        ai_summary:
+          type: string
+          nullable: true
+        file_path:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        manager:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/UserSummary'
+        task_count:
+          type: integer
+        total_tasks:
+          type: integer
+        completed_tasks:
+          type: integer
+        progress:
+          type: number
+          format: float
+          description: Completion percentage (0–100)
+          example: 65.0
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/MilestoneSummary'
+
+    # ── Comment ───────────────────────────────────────────────────────────────
+    Comment:
+      type: object
+      properties:
+        comment_id:
+          type: integer
+          example: 22
+        project_id:
+          type: integer
+          example: 5
+        task_id:
+          type: integer
+          nullable: true
+          example: null
+        message:
+          type: string
+          example: "The revised logo looks great – approved!"
+        is_internal:
+          type: boolean
+          description: Internal comments are hidden from Clients
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-03-15T14:22:00"
+        sender:
+          type: object
+          properties:
+            user_id:
+              type: integer
+            name:
+              type: string
+            role:
+              type: string
+              nullable: true
+
+    # ── Agency ────────────────────────────────────────────────────────────────
+    Agency:
+      type: object
+      properties:
+        name:
+          type: string
+          example: "Antigravity Agency"
+        tagline:
+          type: string
+          nullable: true
+          example: "The Future of Work"
+        address:
+          type: string
+          nullable: true
+          example: "42, MG Road, Bangalore"
+        website:
+          type: string
+          nullable: true
+          example: "https://antigravity.agency"
+        email:
+          type: string
+          format: email
+          nullable: true
+          example: "hello@antigravity.agency"
+        phone:
+          type: string
+          nullable: true
+          example: "+91-8012345678"
+
+    # ── Error ─────────────────────────────────────────────────────────────────
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: "Unauthorized"
+
+    # ── Dashboard Schemas ─────────────────────────────────────────────────────
+    CEOMetric:
+      type: object
+      properties:
+        label:
+          type: string
+          example: "Total Revenue"
+        value:
+          type: string
+          example: "₹12,40,000"
+        trend:
+          type: string
+          example: ""
+        trendType:
+          type: string
+          enum: [up, down, neutral]
+          example: up
+        iconName:
+          type: string
+          example: "DollarSign"
+
+    ManagerStat:
+      type: object
+      properties:
+        label:
+          type: string
+          example: "Total Projects"
+        value:
+          type: string
+          example: "42"
+        trend:
+          type: string
+          example: "+0%"
+        trendType:
+          type: string
+          enum: [up, down, neutral]
+          example: neutral
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # REUSABLE RESPONSES
+  # ──────────────────────────────────────────────────────────────────────────
+  responses:
+    Unauthorized:
+      description: Missing, expired, or invalid JWT token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            missing:
+              value: { error: "Token missing" }
+            expired:
+              value: { error: "Token expired" }
+            invalid:
+              value: { error: "Invalid token" }
+
+    Forbidden:
+      description: Authenticated but insufficient role/permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Access denied"
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "404 Not Found"
+
+    BadRequest:
+      description: Missing or invalid request data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "title is required"
+
+    Conflict:
+      description: Resource already exists
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Email already registered"
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # REUSABLE PARAMETERS
+  # ──────────────────────────────────────────────────────────────────────────
+  parameters:
+    ProjectId:
+      name: project_id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Unique project ID
+
+    TaskId:
+      name: task_id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Unique task ID
+
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Unique user ID
+
+    CommentId:
+      name: comment_id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Unique comment ID
+
+    MilestoneId:
+      name: milestone_id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: Unique milestone ID
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SECURITY (global default)
+# ─────────────────────────────────────────────────────────────────────────────
+security:
+  - BearerAuth: []
+
+# ═════════════════════════════════════════════════════════════════════════════
+# PATHS
+# ═════════════════════════════════════════════════════════════════════════════
+paths:
+
+  # ╔═══════════════════════════════════════════════════════════════════════════
+  # ║  AUTH
+  # ╚═══════════════════════════════════════════════════════════════════════════
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login and obtain JWT token
+      description: |
+        Authenticates a user with email and password. Returns a signed JWT valid for 7 days
+        and the user's profile. Used as the entry point for all roles.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: arjun@creativecloud.ai
+                password:
+                  type: string
+                  format: password
+                  example: "securePass123"
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Login successful"
+                  token:
+                    type: string
+                    description: JWT Bearer token (7-day expiry)
+                    example: "eyJhbGciOiJIUzI1NiIsInR5..."
+                  user:
+                    type: object
+                    properties:
+                      user_id:
+                        type: integer
+                        example: 1
+                      name:
+                        type: string
+                        example: Arjun Sharma
+                      email:
+                        type: string
+                        format: email
+                      role:
+                        $ref: '#/components/schemas/UserRole'
+                      is_freelancer:
+                        type: boolean
+                        example: false
+        '400':
+          description: Email or password missing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Email and password required"
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Invalid credentials"
+
+  /api/auth/create_user:
+    post:
+      tags: [Auth]
+      summary: Create a new user account
+      description: |
+        Creates a new user. Requires an authenticated CEO or Manager.
+
+        **Permission matrix:**
+        | Creator Role | Allowed New Roles |
+        |---|---|
+        | CEO | manager, employee, freelancer, client |
+        | Manager | employee, freelancer, client |
+        | Employee / Client | ❌ Not allowed |
+
+        Freelancers are stored in the DB as `role=Employee` with `is_freelancer=true`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, role]
+              properties:
+                name:
+                  type: string
+                  example: "Priya Singh"
+                email:
+                  type: string
+                  format: email
+                  example: "priya@creativecloud.ai"
+                password:
+                  type: string
+                  format: password
+                  example: "securePass456"
+                role:
+                  type: string
+                  enum: [manager, employee, freelancer, client]
+                  example: "employee"
+                skills:
+                  type: string
+                  nullable: true
+                  example: "UI/UX Design, Figma"
+                phone:
+                  type: string
+                  nullable: true
+                  example: "+91-9988776655"
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "User created successfully"
+                  user:
+                    type: object
+                    properties:
+                      user_id:
+                        type: integer
+                      name:
+                        type: string
+                      email:
+                        type: string
+                        format: email
+                      role:
+                        type: string
+                        description: The frontend role label (e.g. "freelancer")
+                      is_freelancer:
+                        type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current authenticated user profile
+      description: Returns the full profile of the currently authenticated user based on the JWT token.
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_id:
+                    type: integer
+                  name:
+                    type: string
+                  email:
+                    type: string
+                    format: email
+                  role:
+                    $ref: '#/components/schemas/UserRole'
+                  is_freelancer:
+                    type: boolean
+                  skills:
+                    type: string
+                    nullable: true
+                  phone:
+                    type: string
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # ╔═══════════════════════════════════════════════════════════════════════════
+  # ║  CEO DASHBOARD  (US-12)
+  # ╚═══════════════════════════════════════════════════════════════════════════
+
+  /api/ceo/dashboard:
+    get:
+      tags: [CEO]
+      summary: CEO strategic overview dashboard
+      description: |
+        **User Story US-12:** As a CEO, I want a bird's-eye view of all projects and resource utilization
+        so that I can make data-driven decisions and identify problems early.
+
+        Returns:
+        - Key business metrics (revenue, growth, active projects, total clients)
+        - Monthly revenue chart for the current year
+        - Project health breakdown (Active / Completed / Delayed)
+        - Team workload chart (completed vs ongoing tasks per employee)
+        - Recent activity feed
+        - Client retention insights
+
+        **Access:** CEO only.
+      responses:
+        '200':
+          description: CEO dashboard data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  metrics:
+                    type: array
+                    description: Top KPI cards
+                    items:
+                      $ref: '#/components/schemas/CEOMetric'
+                    example:
+                      - label: "Total Revenue"
+                        value: "₹12,40,000"
+                        trend: ""
+                        trendType: "neutral"
+                        iconName: "DollarSign"
+                      - label: "Monthly Growth"
+                        value: "+14%"
+                        trend: ""
+                        trendType: "up"
+                        iconName: "TrendingUp"
+                      - label: "Active Projects"
+                        value: "18"
+                        trend: ""
+                        trendType: "neutral"
+                        iconName: "Layers"
+                      - label: "Total Clients"
+                        value: "45"
+                        trend: ""
+                        trendType: "neutral"
+                        iconName: "Users"
+                  project_health:
+                    type: object
+                    description: Donut chart data for project status distribution
+                    properties:
+                      series:
+                        type: array
+                        items:
+                          type: integer
+                        example: [18, 128, 3]
+                      labels:
+                        type: array
+                        items:
+                          type: string
+                        example: ["Active", "Completed", "Delayed"]
+                  team_workload:
+                    type: object
+                    description: Bar chart comparing completed vs ongoing tasks per employee
+                    properties:
+                      categories:
+                        type: array
+                        items:
+                          type: string
+                        example: ["Rohan", "Priya", "Aditi", "Rahul"]
+                      series:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            data:
+                              type: array
+                              items:
+                                type: integer
+                  recent_activity:
+                    type: array
+                    description: Latest 5 events in the system
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        type:
+                          type: string
+                          example: "project_created"
+                        title:
+                          type: string
+                          example: "Project: Brand Refresh 2026"
+                        timestamp:
+                          type: string
+                          example: "Apr 10, 2026"
+                        iconName:
+                          type: string
+                          example: "PlusCircle"
+                        color:
+                          type: string
+                          example: "text-emerald-500 bg-emerald-500/10"
+                        description:
+                          type: string
+                          example: "Status: InProgress, Budget: ₹95000"
+                  revenue_chart:
+                    type: object
+                    description: Monthly revenue chart for the current year
+                    properties:
+                      categories:
+                        type: array
+                        items:
+                          type: string
+                        example: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+                      series:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                              example: "Revenue (INR)"
+                            data:
+                              type: array
+                              items:
+                                type: number
+                              example: [42000, 55000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+                  client_insights:
+                    type: object
+                    properties:
+                      new_clients:
+                        type: integer
+                        description: New clients added this calendar month
+                        example: 3
+                      active_clients:
+                        type: integer
+                        description: Clients with at least one active project
+                        example: 28
+                      inactive_clients:
+                        type: integer
+                        example: 17
+                      retention_rate:
+                        type: string
+                        example: "62%"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Not CEO
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Access denied"
+
+  # ╔═══════════════════════════════════════════════════════════════════════════
+  # ║  MANAGER  (US-5, US-7)
+  # ╚═══════════════════════════════════════════════════════════════════════════
+
+  /api/manager/dashboard:
+    get:
+      tags: [Manager]
+      summary: Manager operational dashboard
+      description: |
+        **User Story US-5 & US-7:** Real-time operational view for Managers (also accessible to CEO).
+
+        Returns aggregate stats, recent client requests, project progress bars,
+        and freelancer availability.
+
+        **Access:** Manager, CEO.
+      responses:
+        '200':
+          description: Manager dashboard data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  stats:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ManagerStat'
+                    example:
+                      - label: "Total Projects"
+                        value: "42"
+                        trend: "+0%"
+                        trendType: "neutral"
+                      - label: "Active Projects"
+                        value: "18"
+                        trend: "+0"
+                        trendType: "neutral"
+                      - label: "Pending Requests"
+                        value: "7"
+                        trend: "+0"
+                        trendType: "neutral"
+                      - label: "Team Members"
+                        value: "14"
+                        trend: "0%"
+                        trendType: "neutral"
+                  recent_requests:
+                    type: array
+                    description: Latest 5 projects in Todo status (unassigned client requests)
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        title:
+                          type: string
+                        client:
+                          type: string
+                        budget:
+                          type: string
+                          example: "₹95,000"
+                        priority:
+                          $ref: '#/components/schemas/Priority'
+                        created_at:
+                          type: string
+                          example: "Apr 10"
+                        status:
+                          $ref: '#/components/schemas/ProjectStatus'
+                  project_progress:
+                    type: array
+                    description: Active projects with completion percentages
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        progress:
+                          type: number
+                          format: float
+                          example: 75.0
+                        status:
+                          $ref: '#/components/schemas/ProjectStatus'
+                        deadline:
+                          type: string
+                          example: "Apr 15"
+                        team:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: integer
+                              name:
+                                type: string
+                  freelancers:
+                    type: array
+                    description: Top 3 available freelancers
+                    items:
+                      $ref: '#/components/schemas/UserFull'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/manager/agency:
+    get:
+      tags: [Manager]
+      summary: Get agency profile
+      description: |
+        Returns the agency's profile information. If no agency record exists,
+        returns a default record ("Antigravity Agency").
+
+        **Access:** Manager, CEO.
+      responses:
+        '200':
+          description: Agency details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Agency'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    put:
+      tags: [Manager]
+      summary: Update agency profile
+      description: |
+        Updates agency name, tagline, contact, and website. Creates a record if none exists.
+
+        **Access:** Manager, CEO.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Agency'
+      responses:
+        '200':
+          description: Agency updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Agency updated"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ╔═══════════════════════════════════════════════════════════════════════════
+  # ║  PROJECTS  (US-6, US-9)
+  # ╚═══════════════════════════════════════════════════════════════════════════
+
+  /api/projects/:
+    get:
+      tags: [Projects]
+      summary: List projects (role-filtered)
+      description: |
+        **User Story US-6 & US-9:** Returns projects relevant to the authenticated user.
+
+        - **CEO / Manager:** All projects
+        - **Employee / Freelancer:** Only projects with tasks assigned to them
+        - **Client:** Only their own projects
+
+        Supports optional query filters.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Todo, InProgress, Completed, Blocked, ongoing, completed, pending]
+          description: Filter by status. Aliases `ongoing` → `InProgress`, `pending` → `Todo`.
+        - name: priority
+          in: query
+          schema:
+            $ref: '#/components/schemas/Priority'
+        - name: manager_id
+          in: query
+          schema:
+            type: integer
+          description: Filter by assigned manager ID
+        - name: unassigned
+          in: query
+          schema:
+            type: string
+            enum: ["true", "false"]
+          description: If "true", return only projects with no manager assigned
+      responses:
+        '200':
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectInternal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [Projects]
+      summary: Create a new project
+      description: |
+        Creates a project directly (bypassing the client portal flow).
+        Typically used by managers to set up internal or approved projects.
+
+        **Access:** CEO, Manager.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  example: "SEO Campaign Q2"
+                description:
+                  type: string
+                  nullable: true
+                  example: "Full SEO audit and strategy for Q2 2026."
+                status:
+                  $ref: '#/components/schemas/ProjectStatus'
+                priority:
+                  $ref: '#/components/schemas/Priority'
+                deadline:
+                  type: string
+                  format: date
+                  example: "2026-06-30"
+                budget:
+                  type: number
+                  format: float
+                  example: 75000
+                client_id:
+                  type: integer
+                  nullable: true
+                  example: 12
+                manager_id:
+                  type: integer
+                  nullable: true
+                  description: Defaults to the authenticated user's ID
+                  example: 2
+      responses:
+        '201':
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectInternal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/projects/stats/overview:
+    get:
+      tags: [Projects]
+      summary: Project count overview by status
+      description: Returns aggregate counts of projects grouped by status. Accessible to all authenticated users.
+      responses:
+        '200':
+          description: Project stats
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    example: 42
+                  todo:
+                    type: integer
+                    example: 7
+                  in_progress:
+                    type: integer
+                    example: 18
+                  completed:
+                    type: integer
+                    example: 15
+                  blocked:
+                    type: integer
+                    example: 2
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/projects/{project_id}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+
+    get:
+      tags: [Projects]
+      summary: Get project by ID
+      description: |
+        Returns full project details.
+
+        - **Clients** can only view their own projects (403 otherwise).
+        - All other roles can view any project.
+      responses:
+        '200':
+          description: Project details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectInternal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Projects]
+      summary: Update a project
+      description: |
+        Updates any fields on a project. Setting `status` to `"Completed"` automatically
+        stamps `completed_at` with the current UTC time.
+
+        **Access:** CEO, Manager.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                priority:
+                  $ref: '#/components/schemas/Priority'
+                status:
+                  $ref: '#/components/schemas/ProjectStatus'
+                deadline:
+                  type: string
+                  format: date
+                  nullable: true
+                budget:
+                  type: number
+                  format: float
+                manager_id:
+                  type: integer
+                client_id:
+                  type: integer
+                ai_summary:
+                  type: string
+      responses:
+        '200':
+          description: Project updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectInternal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Projects]
+      summary: Delete a project
+      description: |
+        Permanently deletes a project and all associated tasks, comments, and milestones.
+
+        **Access:** CEO, Manager.
+      responses:
+        '200':
+          description: Project deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Project deleted"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/projects/{project_id}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Projects]
+      summary: List tasks for a project
+      description: |
+        Returns all tasks belonging to a project, sorted by creation date descending.
+        Includes `has_unread_feedback` flag derived from unread comments.
+
+        - **Clients** can only view tasks for their own projects.
+      responses:
+        '200':
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: '#/components/schemas/TaskSummary'
+                    - type: object
+                      properties:
+                        has_unread_feedback:
+                          type: boolean
+                          description: True if the task has comments that haven't been read
+                          example: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/projects/{project_id}/comments:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Projects]
+      summary: List comments for a project
+      description: |
+        Returns all comments on a project chronologically.
+        Internal comments (`is_internal: true`) are hidden from Clients.
+
+        **User Story US-8:** Centralized communication thread.
+      responses:
+        '200':
+          description: List of comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/projects/{project_id}/team:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [Projects]
+      summary: Add a team member to a project
+      description: |
+        Adds a user to the project's team roster.
+        Does nothing if the user is already on the team (idempotent).
+
+        **Access:** CEO, Manager.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              properties:
+                user_id:
+                  type: integer
+                  example: 5
+      responses:
+        '200':
+          description: Updated project with new team member
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectInternal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/projects/{project_id}/team/{user_id}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/UserId'
+    delete:
+      tags: [Projects]
+      summary: Remove a team member from a project
+      description: |
+        Removes a user from the project's team roster.
+        Does nothing if the user is not on the team (idempotent).
+
+        **Access:** CEO, Manager.
+      responses:
+        '200':
+          description: Updated project without the removed member
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectInternal'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/projects/{project_id}/milestones:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [Projects]
+      summary: Add a milestone to a project
+      description: |
+        Creates a new milestone for the project. Milestones help track
+        major delivery points and are visible to clients.
+
+        **Access:** CEO, Manager.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  example: "Design Phase Complete"
+                description:
+                  type: string
+                  nullable: true
+                  example: "All design assets finalized and approved."
+                status:
+                  type: string
+                  enum: [upcoming, in_progress, Completed, completed]
+                  default: upcoming
+                due_date:
+                  type: string
+                  format: date
+                  nullable: true
+                  example: "2026-03-15"
+      responses:
+        '201':
+          description: Milestone added
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Milestone added"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/projects/milestones/{milestone_id}:
+    parameters:
+      - $ref: '#/components/parameters/MilestoneId'
+
+    put:
+      tags: [Projects]
+      summary: Update a milestone
+      description: |
+        Updates milestone fields. Used to advance status as work progresses.
+
+        **Access:** CEO, Manager.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                status:
+                  type: string
+                  enum: [upcoming, in_progress, Completed, completed]
+                due_date:
+                  type: string
+                  format: date
+                  nullable: true
+      responses:
+        '200':
+          description: Milestone updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Milestone updated"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Projects]
+      summary: Delete a milestone
+      description: |
+        Permanently removes a milestone from a project.
+
+        **Access:** CEO, Manager.
+      responses:
+        '200':
+          description: Milestone deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Milestone deleted"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ╔═══════════════════════════════════════════════════════════════════════════
+  # ║  TASKS  (US-6, US-10)
+  # ╚═══════════════════════════════════════════════════════════════════════════
+
+  /api/tasks/:
+    post:
+      tags: [Tasks]
+      summary: Create a new task
+      description: |
+        **User Story US-6:** Creates and assigns a task within a project.
+
+        **Access:** CEO, Manager.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, project_id]
+              properties:
+                title:
+                  type: string
+                  example: "Write landing page copy"
+                description:
+                  type: string
+                  nullable: true
+                  example: "500-word SEO-optimised copy for the homepage."
+                project_id:
+                  type: integer
+                  example: 5
+                assigned_to:
+                  type: integer
+                  nullable: true
+                  description: user_id of the assignee
+                  example: 3
+                status:
+                  $ref: '#/components/schemas/TaskStatus'
+                hours:
+                  type: number
+                  format: float
+                  nullable: true
+                  example: 4.0
+                due_date:
+                  type: string
+                  format: date
+                  nullable: true
+                  example: "2026-04-20"
+      responses:
+        '201':
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskFull'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Project not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/tasks/{task_id}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+
+    get:
+      tags: [Tasks]
+      summary: Get task by ID
+      description: Returns full task details. Accessible to all authenticated users.
+      responses:
+        '200':
+          description: Task details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskFull'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Tasks]
+      summary: Update a task
+      description: |
+        **User Story US-10:** Updates task fields.
+
+        - **Employees / Freelancers** can only update tasks assigned to them,
+          and can only change the `status` field.
+        - **CEO / Manager** can update all fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                status:
+                  $ref: '#/components/schemas/TaskStatus'
+                assigned_to:
+                  type: integer
+                  nullable: true
+                hours:
+                  type: number
+                  format: float
+                  nullable: true
+                due_date:
+                  type: string
+                  format: date
+                  nullable: true
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskFull'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Tasks]
+      summary: Delete a task
+      description: |
+        Permanently deletes a task.
+
+        **Access:** CEO, Manager.
+      responses:
+        '200':
+          description: Task deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Task deleted"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/tasks/{task_id}/status:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    patch:
+      tags: [Tasks]
+      summary: Update task status only
+      description: |
+        **User Story US-10:** Lightweight endpoint to change only the task status.
+
+        - **Employees / Freelancers** can only update tasks assigned to them.
+        - **CEO / Manager** can update any task.
+
+        Valid status values: `Todo`, `InProgress`, `Blocked`, `Review`, `Done`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: '#/components/schemas/TaskStatus'
+      responses:
+        '200':
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Status updated"
+                  status:
+                    $ref: '#/components/schemas/TaskStatus'
+        '400':
+          description: Invalid status value
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "status must be one of ['Todo', 'InProgress', 'Blocked', 'Review', 'Done']"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ╔═══════════════════════════════════════════════════════════════════════════
+  # ║  COMMENTS  (US-8, US-10)
+  # ╚═══════════════════════════════════════════════════════════════════════════
+
+  /api/comments/:
+    post:
+      tags: [Comments]
+      summary: Post a comment on a project or task
+      description: |
+        **User Story US-8:** Adds a comment to a project thread. Optionally links to a specific task.
+
+        - **Clients** can only comment on their own projects and cannot post internal comments.
+        - **Internal comments** (`is_internal: true`) are hidden from Clients automatically.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message, project_id]
+              properties:
+                message:
+                  type: string
+                  example: "The revised logo looks great – approved!"
+                project_id:
+                  type: integer
+                  example: 5
+                task_id:
+                  type: integer
+                  nullable: true
+                  description: Link comment to a specific task (optional)
+                  example: 10
+                is_internal:
+                  type: boolean
+                  default: false
+                  description: Internal comments are hidden from Clients
+                  example: false
+      responses:
+        '201':
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/comments/project/{project_id}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Comments]
+      summary: List all comments for a project
+      description: |
+        **User Story US-8:** Returns all comments on a project in chronological order.
+        Internal comments are filtered out for Client role.
+      responses:
+        '200':
+          description: List of comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/comments/task/{task_id}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [Comments]
+      summary: List all comments for a task
+      description: |
+        **User Story US-10:** Returns comments linked to a specific task, in chronological order.
+        Internal comments are filtered out for Clients.
+      responses:
+        '200':
+          description: List of task comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/comments/{comment_id}:
+    parameters:
+      - $ref: '#/components/parameters/CommentId'
+    delete:
+      tags: [Comments]
+      summary: Delete a comment
+      description: |
+        Deletes a comment.
+
+        - A user can always delete **their own** comments.
+        - **CEO and Manager** can delete any comment.
+      responses:
+        '200':
+          description: Comment deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Comment deleted"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ╔═══════════════════════════════════════════════════════════════════════════
+  # ║  USERS  (US-4, US-7)
+  # ╚═══════════════════════════════════════════════════════════════════════════
+
+  /api/users/:
+    get:
+      tags: [Users]
+      summary: List all users (filtered by role/type)
+      description: |
+        **User Story US-4:** Returns all users in the system.
+        Supports filtering by role and freelancer flag.
+
+        **Access:** CEO, Manager.
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [CEO, Manager, Employee, Client]
+          description: Filter by exact DB role
+        - name: is_freelancer
+          in: query
+          schema:
+            type: string
+            enum: ["true", "false"]
+          description: Filter employees who are freelancers
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserFull'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/users/team:
+    get:
+      tags: [Users]
+      summary: List internal team members
+      description: |
+        **User Story US-7:** Returns all non-freelancer Employees, Managers, and CEOs.
+        Used for the Team Visibility Board.
+
+        **Access:** CEO, Manager.
+      responses:
+        '200':
+          description: List of team members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserFull'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/users/freelancers:
+    get:
+      tags: [Users]
+      summary: List all freelancers
+      description: |
+        **User Story US-4:** Returns all users with `is_freelancer=true`.
+
+        **Access:** CEO, Manager.
+      responses:
+        '200':
+          description: List of freelancers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserFull'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/users/clients:
+    get:
+      tags: [Users]
+      summary: List all clients
+      description: |
+        Returns all users with `role=Client`.
+
+        **Access:** CEO, Manager.
+      responses:
+        '200':
+          description: List of clients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserFull'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/users/{user_id}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+
+    get:
+      tags: [Users]
+      summary: Get user by ID
+      description: |
+        Returns a user's profile. Sensitive fields (`phone`) are only included when
+        the requester is viewing their own profile or has CEO/Manager privileges.
+
+        **Access:** Own profile (any role), or CEO/Manager for any user.
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserFull'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Users]
+      summary: Update a user profile
+      description: |
+        Updates user profile information.
+
+        - Any user can update their **own** profile (name, phone, skills, bio, social links, password).
+        - **CEO** can additionally change `role` and `is_freelancer` for any user.
+        - Employees and Clients cannot update other users' profiles.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: "Rohan Verma"
+                phone:
+                  type: string
+                  nullable: true
+                skills:
+                  type: string
+                  nullable: true
+                bio:
+                  type: string
+                  nullable: true
+                company:
+                  type: string
+                  nullable: true
+                industry:
+                  type: string
+                  nullable: true
+                location:
+                  type: string
+                  nullable: true
+                website:
+                  type: string
+                  nullable: true
+                github:
+                  type: string
+                  nullable: true
+                linkedin:
+                  type: string
+                  nullable: true
+                twitter:
+                  type: string
+                  nullable: true
+                password:
+                  type: string
+                  format: password
+                  nullable: true
+                  description: Provide to change password; stored as hash
+                role:
+                  type: string
+                  description: CEO only – change user role
+                  example: "Manager"
+                is_freelancer:
+                  type: boolean
+                  description: CEO only – toggle freelancer flag
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserFull'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Users]
+      summary: Delete a user
+      description: |
+        Permanently deletes a user from the system. A CEO cannot delete themselves.
+
+        **Access:** CEO only.
+      responses:
+        '200':
+          description: User deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "User deleted"
+        '400':
+          description: Cannot delete yourself
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Cannot delete yourself"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  # ╔═══════════════════════════════════════════════════════════════════════════
+  # ║  CLIENT PORTAL  (US-1, US-2, US-3, US-11)
+  # ╚═══════════════════════════════════════════════════════════════════════════
+
+  /api/clients/my-projects:
+    get:
+      tags: [Clients]
+      summary: List client's own projects
+      description: |
+        **User Story US-2 & US-11:** Returns all projects belonging to the authenticated client.
+        Supports optional filtering by status and priority.
+
+        **Access:** Client only.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ProjectStatus'
+        - name: priority
+          in: query
+          schema:
+            $ref: '#/components/schemas/Priority'
+      responses:
+        '200':
+          description: Client's projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectClient'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/clients/request-project:
+    post:
+      tags: [Clients]
+      summary: Submit a new project request (with AI summary)
+      description: |
+        **User Story US-1 & US-3:** Client submits a new project request.
+
+        Accepts **multipart/form-data** to support optional file upload alongside form fields.
+        The system uses **Gemini AI** to generate an executive summary from the description
+        and/or uploaded document content.
+
+        - At least one of `description` or `file` is required.
+        - Supported file types: `pdf`, `doc`, `docx`, `txt`, `png`, `jpg`, `jpeg`, `gif` (max 10 MB).
+        - If Gemini is unavailable, a rule-based fallback summary is used.
+
+        **Access:** Client only.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                  example: "Brand Refresh 2026"
+                description:
+                  type: string
+                  description: Written project brief (optional if file is provided)
+                  example: "We need a full brand refresh including new logo, typography, and color palette."
+                priority:
+                  $ref: '#/components/schemas/Priority'
+                deadline:
+                  type: string
+                  format: date
+                  example: "2026-06-30"
+                budget:
+                  type: number
+                  format: float
+                  example: 95000
+                file:
+                  type: string
+                  format: binary
+                  description: Supporting document (PDF, DOCX, TXT, or image — max 10 MB)
+      responses:
+        '201':
+          description: Project request submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Project request submitted successfully!"
+                  project:
+                    $ref: '#/components/schemas/ProjectClient'
+                  ai_summary:
+                    type: string
+                    description: AI-generated executive summary of the project
+                    example: "Brand Refresh 2026 is a high-priority rebranding initiative with a ₹95,000 budget, targeting complete visual identity overhaul by June 2026."
+                  has_file:
+                    type: boolean
+                    example: true
+                  sources_used:
+                    type: object
+                    properties:
+                      description:
+                        type: boolean
+                        example: true
+                      file:
+                        type: boolean
+                        example: true
+        '400':
+          description: Missing title, or neither description nor file provided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missing_title:
+                  value: { error: "title is required" }
+                missing_content:
+                  value: { error: "Please provide either a description or upload a file (or both)" }
+                invalid_file_type:
+                  value: { error: "File type not allowed. Allowed: pdf, doc, docx, txt, png, jpg, jpeg, gif" }
+                file_too_large:
+                  value: { error: "File too large. Maximum 10MB" }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          description: File processing error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Failed to process file: ..."
+
+  /api/clients/pending-requests:
+    get:
+      tags: [Clients]
+      summary: List client's pending (unassigned) project requests
+      description: |
+        Returns all projects submitted by the client that have not yet been assigned
+        to a manager (`manager_id = null`).
+
+        **Access:** Client only.
+      responses:
+        '200':
+          description: Pending project requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectClient'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/clients/request/{project_id}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+
+    put:
+      tags: [Clients]
+      summary: Update a pending project request
+      description: |
+        Allows a client to edit their project request **before** it is approved (assigned a manager).
+        Once a manager is assigned, the project is locked for client edits.
+
+        **Access:** Client only (own project, unassigned).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                priority:
+                  $ref: '#/components/schemas/Priority'
+                budget:
+                  type: number
+                  format: float
+                deadline:
+                  type: string
+                  format: date
+                  nullable: true
+      responses:
+        '200':
+          description: Request updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Request updated successfully"
+                  project:
+                    $ref: '#/components/schemas/ProjectClient'
+        '400':
+          description: Project already approved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: "Cannot update approved projects"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Clients]
+      summary: Cancel a pending project request
+      description: |
+        Permanently removes a project request that has not yet been approved.
+
+        **Access:** Client only (own project, unassigned).
+      responses:
+        '200':
+          description: Request cancelled
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Request cancelled successfully"
+        '403':
+          description: Already approved, or not client's own project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                approved:
+                  value: { error: "Cannot cancel approved projects" }
+                not_owner:
+                  value: { error: "You can only cancel your own requests" }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/clients/project/{project_id}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Clients]
+      summary: Get a single project (client view)
+      description: |
+        **User Story US-2:** Returns detailed project information for the client portal view,
+        including milestone timeline and progress percentage.
+
+        **Access:** Client only (own project).
+      responses:
+        '200':
+          description: Project detail (client view)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectClient'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/clients/project/{project_id}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Clients]
+      summary: Get tasks for client's project
+      description: |
+        **User Story US-2:** Returns all tasks in the project so the client can
+        track work progress. Read-only; clients cannot modify tasks.
+
+        **Access:** Client only (own project).
+      responses:
+        '200':
+          description: Task list (client view)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/clients/project/{project_id}/comments:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Clients]
+      summary: Get public comments for client's project
+      description: |
+        **User Story US-8:** Returns only non-internal comments on a project.
+        Internal team discussions are always hidden from clients.
+
+        **Access:** Client only (own project).
+      responses:
+        '200':
+          description: Public comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/clients/project/{project_id}/comment:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [Clients]
+      summary: Add a comment to client's project
+      description: |
+        **User Story US-8:** Allows the client to send a message or feedback
+        on their project. Comments are always public (`is_internal=false`).
+
+        **Access:** Client only (own project).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  example: "Looking great! Can we adjust the color palette slightly?"
+                task_id:
+                  type: integer
+                  nullable: true
+                  description: Optionally link the comment to a specific task
+      responses:
+        '201':
+          description: Comment added
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Comment added successfully"
+                  comment:
+                    $ref: '#/components/schemas/Comment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/clients/dashboard-stats:
+    get:
+      tags: [Clients]
+      summary: Get client dashboard summary statistics
+      description: |
+        **User Story US-2:** Returns aggregate statistics for the client's dashboard:
+        total projects, pending requests, ongoing/completed counts, and total budget spent.
+
+        **Access:** Client only.
+      responses:
+        '200':
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_projects:
+                    type: integer
+                    example: 12
+                  pending_requests:
+                    type: integer
+                    description: Projects with no manager assigned yet
+                    example: 2
+                  ongoing_projects:
+                    type: integer
+                    example: 4
+                  completed_projects:
+                    type: integer
+                    example: 8
+                  total_budget_spent:
+                    type: number
+                    format: float
+                    description: Sum of all project budgets for this client
+                    example: 455000.00
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ╔═══════════════════════════════════════════════════════════════════════════
+  # ║  SEARCH  (US-11)
+  # ╚═══════════════════════════════════════════════════════════════════════════
+
+  /api/search/:
+    get:
+      tags: [Search]
+      summary: Global search across projects and users
+      description: |
+        **User Story US-11:** Searches projects by title and users by name/email.
+
+        Results are role-filtered:
+        - **Employees / Freelancers** see only their assigned projects; no user results.
+        - **Clients** see only their own projects; no user results.
+        - **CEO / Manager** see all projects, clients, and team members.
+
+        Returns up to 5 results per category.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          description: Search query string
+          example: "brand"
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  projects:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                          example: 5
+                        name:
+                          type: string
+                          example: "Brand Identity Design"
+                        status:
+                          $ref: '#/components/schemas/ProjectStatus'
+                        type:
+                          type: string
+                          example: "Project"
+                        link:
+                          type: string
+                          example: "/projects/5"
+                  clients:
+                    type: array
+                    description: Empty for non-CEO/Manager roles
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        email:
+                          type: string
+                          format: email
+                        type:
+                          type: string
+                          example: "Client"
+                        link:
+                          type: string
+                          example: "/team"
+                  team:
+                    type: array
+                    description: Empty for non-CEO/Manager roles
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        role:
+                          type: string
+                        type:
+                          type: string
+                          example: "Team Member"
+                        link:
+                          type: string
+                          example: "/team"
+        '200x':
+          description: Empty query – returns empty arrays immediately
+          content:
+            application/json:
+              schema:
+                type: object
+                example:
+                  projects: []
+                  clients: []
+                  team: []
+        '401':
+          $ref: '#/components/responses/Unauthorized'
