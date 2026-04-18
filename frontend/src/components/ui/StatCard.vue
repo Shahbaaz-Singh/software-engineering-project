@@ -4,7 +4,7 @@ import Card from './Card.vue';
 defineProps({
   label: String,
   value: [String, Number],
-  icon: Object // Expecting a Lucide icon component
+  icon: [Object, Function] // Lucide icons are functional components
 });
 </script>
 

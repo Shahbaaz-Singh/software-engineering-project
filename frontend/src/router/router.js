@@ -181,6 +181,7 @@ const router = createRouter({
   routes,
 });
 
+// REPLACE the entire beforeEach block:
 router.beforeEach((to, from, next) => {
   const isLoggedIn = authState.isLoggedIn;
   const userRole = authState.user?.role?.toLowerCase();
@@ -194,7 +195,6 @@ router.beforeEach((to, from, next) => {
   if (to.meta.role) {
     const allowedRoles = Array.isArray(to.meta.role) ? to.meta.role : [to.meta.role];
     if (!allowedRoles.includes(userRole)) {
-      // If client tries to access manager route, send them back to client dashboard
       if (userRole === 'client') return next({ name: "ClientDashboard" });
       if (userRole === 'manager') return next({ name: "Dashboard" });
       return next({ name: "Login" });
@@ -210,6 +210,37 @@ router.beforeEach((to, from, next) => {
   }
 
   next();
+});
+
+// WITH THIS:
+router.beforeEach((to, from) => {
+  const isLoggedIn = authState.isLoggedIn;
+  const userRole = authState.user?.role?.toLowerCase();
+
+  // 1. Auth Guard
+  if (to.meta.requiresAuth && !isLoggedIn) {
+    return { name: "Login" };
+  }
+
+  // 2. Role Guard (Security Lock)
+  if (to.meta.role) {
+    const allowedRoles = Array.isArray(to.meta.role) ? to.meta.role : [to.meta.role];
+    if (!allowedRoles.includes(userRole)) {
+      if (userRole === 'client') return { name: "ClientDashboard" };
+      if (userRole === 'manager') return { name: "Dashboard" };
+      return { name: "Login" };
+    }
+  }
+
+  // 3. Prevent logged in users from seeing Login page
+  if (to.name === "Login" && isLoggedIn) {
+    if (userRole === 'manager') return { name: "Dashboard" };
+    if (userRole === 'ceo') return { name: "CEODashboard" };
+    if (userRole === 'client') return { name: "ClientDashboard" };
+  }
+
+  // Allow navigation
+  return true;
 });
 
 export default router;
