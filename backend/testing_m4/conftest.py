@@ -19,7 +19,7 @@ import os
 BACKEND_DIR = os.path.join(os.path.dirname(__file__), "..", "backend")
 sys.path.insert(0, os.path.abspath(BACKEND_DIR))
 
-from app import app as flask_app
+from app import app as flask_app          # the Flask application factory
 from models import db as _db, User, Project, Task, Comment
 from werkzeug.security import generate_password_hash
 from routes.auth import create_token

@@ -1,12 +1,13 @@
 <script setup>
-import { Card } from '../ui';
+import { Card, Avatar } from '../ui';
 import { MoreHorizontal } from 'lucide-vue-next';
 
-const projects = [
-  { id: 1, name: 'Q1 Brand Refresh', progress: 75, team: 4, deadline: 'Mar 25' },
-  { id: 2, name: 'Alpha SaaS UX', progress: 40, team: 3, deadline: 'Apr 12' },
-  { id: 3, name: 'Crypto Web App', progress: 95, team: 5, deadline: 'Mar 18' },
-];
+const props = defineProps({
+  projects: {
+    type: Array,
+    required: true
+  }
+});
 
 const getProgressColor = (val) => {
   if (val > 80) return 'bg-[var(--accent-color)]';
@@ -43,9 +44,13 @@ const getProgressColor = (val) => {
 
         <div class="flex items-center justify-between">
           <div class="flex -space-x-2">
-            <div v-for="i in proj.team" :key="i" class="h-6 w-6 rounded-full border-2 border-[var(--bg-card)] bg-[var(--bg-main)] flex items-center justify-center text-[8px] font-bold text-[var(--text-muted)] transition-colors">
-              U{{ i }}
-            </div>
+            <Avatar 
+              v-for="member in proj.team" 
+              :key="member.id" 
+              :name="member.name" 
+              size="xs" 
+              class="border-2 border-[var(--bg-card)]"
+            />
           </div>
           <span class="text-xs font-bold text-[var(--text-main)] transition-colors">{{ proj.progress }}%</span>
         </div>

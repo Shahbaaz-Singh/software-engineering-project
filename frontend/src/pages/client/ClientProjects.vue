@@ -12,20 +12,42 @@ import {
 import { Button, Card, Badge } from '../../components/ui';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import ProjectCard from '../../components/client/ProjectCard.vue';
-import { clientProjects } from '../../data/clientMock.js';
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
+import { getMyProjects } from '../../services/clientService';
 
+const projects = ref([]);
+const loading = ref(true);
+const error = ref(null);
 const searchQuery = ref('');
 const selectedStatus = ref('All');
-const statuses = ['All', 'Ongoing', 'Completed', 'Pending'];
+const statuses = ['All', 'Todo', 'InProgress', 'Completed', 'Blocked']; // CHANGED: match backend status enum
 
 const filteredProjects = computed(() => {
-  return clientProjects.filter(project => {
+  return projects.value.filter(project => {
     const matchesSearch = project.title.toLowerCase().includes(searchQuery.value.toLowerCase());
     const matchesStatus = selectedStatus.value === 'All' || project.status === selectedStatus.value;
     return matchesSearch && matchesStatus;
   });
 });
+
+const refreshProjects = async () => {
+  loading.value = true;
+  try {
+    const params = {};
+    if (selectedStatus.value !== 'All') params.status = selectedStatus.value;
+    projects.value = await getMyProjects(params);
+  } catch (err) {
+    error.value = 'Failed to load projects';
+    console.error(err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(refreshProjects);
+
+// FINAL FIX: Watch selectedStatus to make filtering instant without manual refresh
+watch(selectedStatus, refreshProjects);
 </script>
 
 <template>
@@ -79,8 +101,11 @@ const filteredProjects = computed(() => {
         </div>
       </div>
 
+      <div v-if="loading" class="text-center py-20">Loading projects...</div>
+      <div v-if="error" class="text-center py-20 text-red-500">{{ error }}</div>
+
       <!-- Projects Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 animate-fade-in">
+      <div v-if="!loading && !error" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10 animate-fade-in">
         <div v-if="filteredProjects.length === 0" class="col-span-full py-32 flex flex-col items-center justify-center text-center space-y-6">
           <div class="h-24 w-24 rounded-full bg-[var(--bg-card)] border-4 border-dashed border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] grayscale opacity-50">
             <Briefcase class="h-10 w-10" />
@@ -93,7 +118,7 @@ const filteredProjects = computed(() => {
         
         <ProjectCard 
           v-for="(project, idx) in filteredProjects" 
-          :key="project.id" 
+          :key="project.project_id" 
           :project="project"
           class="animate-slide-up"
           :style="{ animationDelay: `${idx * 150}ms` }"

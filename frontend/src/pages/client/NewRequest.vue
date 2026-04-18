@@ -3,7 +3,7 @@ import {
   Send, 
   ArrowLeft, 
   Calendar, 
-  DollarSign, 
+  IndianRupee, 
   Briefcase, 
   FileText, 
   Zap,
@@ -16,10 +16,12 @@ import { Button, Card, Badge } from '../../components/ui';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { requestProject } from '../../services/clientService';
 
 const router = useRouter();
 const isSubmitting = ref(false);
 const showSuccess = ref(false);
+const selectedFile = ref(null);
 
 const form = ref({
   title: '',
@@ -29,16 +31,38 @@ const form = ref({
   requirements: ''
 });
 
-const handleSubmit = () => {
+const handleSubmit = async () => {
+  if (!form.value.title || !form.value.description || !form.value.budget || !form.value.deadline) {
+    alert('Please fill in all required fields.');
+    return;
+  }
+
   isSubmitting.value = true;
-  // Mock API call
-  setTimeout(() => {
-    isSubmitting.value = false;
+
+  try {
+    // CHANGED: pass plain object, clientService.requestProject() builds FormData internally
+    const requestData = {
+      title: form.value.title,
+      description: form.value.description,
+      budget: parseFloat(form.value.budget) || '',
+      deadline: form.value.deadline,
+      priority: 'Medium'
+    };
+    if (selectedFile.value) {
+      requestData.file = selectedFile.value;
+    }
+
+    await requestProject(requestData);
     showSuccess.value = true;
     setTimeout(() => {
-      router.push('/client/dashboard');
+      router.push('/client/projects');
     }, 2000);
-  }, 1500);
+  } catch (error) {
+    console.error('Error submitting request:', error);
+    alert('Failed to submit request. Please try again.');
+  } finally {
+    isSubmitting.value = false;
+  }
 };
 </script>
 
@@ -140,12 +164,12 @@ const handleSubmit = () => {
                     <div class="space-y-4">
                       <label class="text-xs font-black text-[var(--accent-color)] uppercase tracking-[0.2em] ml-2 block">PROJECTED BUDGET</label>
                       <div class="relative group">
-                         <DollarSign class="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[var(--text-muted)] group-focus-within:text-[var(--accent-color)] transition-all" />
+                         <IndianRupee class="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-[var(--text-muted)] group-focus-within:text-[var(--accent-color)] transition-all" />
                          <input 
                            v-model="form.budget"
                            required
                            type="text" 
-                           placeholder="E.G., $5,000 - $10,000" 
+                           placeholder="E.G., ₹50,000 - ₹1,00,000" 
                            class="w-full bg-[var(--bg-main)]/50 border border-[var(--border-color)] rounded-2.5xl px-16 py-6 text-sm font-black text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] transition-all uppercase tracking-widest"
                          />
                       </div>
@@ -177,6 +201,20 @@ const handleSubmit = () => {
                          class="w-full bg-[var(--bg-main)]/50 border border-[var(--border-color)] rounded-3xl px-16 py-8 text-sm font-black text-[var(--text-main)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] transition-all uppercase tracking-widest leading-relaxed resize-none"
                        ></textarea>
                     </div>
+                 </div>
+
+                 <!-- File Upload -->
+                 <div class="space-y-4">
+                    <label class="text-xs font-black text-[var(--accent-color)] uppercase tracking-[0.2em] ml-2 block">ATTACH SUPPORTING FILES (OPTIONAL)</label>
+                    <div class="relative group">
+                       <input
+                         @change="selectedFile = $event.target.files[0]"
+                         type="file"
+                         accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png"
+                         class="w-full bg-[var(--bg-main)]/50 border border-[var(--border-color)] rounded-2.5xl px-6 py-6 text-sm font-black text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] transition-all file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-black file:bg-[var(--accent-color)] file:text-black file:uppercase file:tracking-widest hover:file:bg-[var(--accent-color)]/80"
+                       />
+                    </div>
+                    <p class="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-widest">Supported: PDF, DOC, DOCX, TXT, JPG, PNG (Max 10MB)</p>
                  </div>
                </div>
             </Card>

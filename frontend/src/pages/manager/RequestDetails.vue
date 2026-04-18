@@ -13,46 +13,95 @@ import {
   CheckCircle2,
   MoreVertical,
   ChevronRight,
-  Plus
+  Plus,
+  Rocket,
+  Trash2,
+  X,
+  Check
 } from 'lucide-vue-next';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { Card, Badge, Button, Avatar } from '../../components/ui';
+import { managerService } from '../../services/managerService';
+import { authState } from '../../store/auth';
 
 const route = useRoute();
 const router = useRouter();
-const requestId = route.params.id;
+const projectId = route.params.id;
 
-// Mock Data
-const request = ref({
-  id: requestId,
-  project: 'Logo Redesign & Branding',
-  client: 'Tata Group',
-  requester: 'Aditi Sharma',
-  budget: '₹95,000',
-  date: '2 hours ago',
-  priority: 'High',
-  company: {
-    name: 'Tata Group',
-    industry: 'Conglomerate',
-    website: 'www.tata.com',
-    description: 'A leading global conglomerate with a focus on several industrial sectors.'
-  },
-  aiSummary: "The client is looking for a complete visual overhaul of their brand. The primary focus is on the logo, which needs to be 'modern and minimalist' while still being recognizable. They also require a secondary brand kit for social media and internal presentations. The deadline is tight, but the scope is well-defined.",
-  milestones: [
-    { title: 'Brand Discovery & Concept Phase', description: 'Analyze market trends and present 3 initial logo concepts.', status: 'upcoming' },
-    { title: 'Logo Design & Iteration', description: 'Refine chosen concept based on feedback and finalize vector files.', status: 'upcoming' },
-    { title: 'Brand Kit Development', description: 'Create typography, color palette, and social media templates.', status: 'upcoming' },
-    { title: 'Final Handover', description: 'Deliver all assets in required formats with brand guidelines.', status: 'upcoming' }
-  ],
-  rawRequest: "Hey experts! We're Tata Group and we're looking for a fresh logo. Our current one looks 2010 and we need something more 'now'. Think GenZ vibes but still professional. We also need some social media templates so we don't look boring on LinkedIn. Budget is around ₹95k and we need this done ASAP. Looking forward to see what you guys come up with!"
-});
+const projectData = ref(null);
+const isLoading = ref(true);
+const availableTeam = ref([]);
+const isAssigningTeam = ref(false);
+const isAddingMilestone = ref(false);
+const newMilestone = ref({ title: '', description: '', status: 'upcoming', due_date: '' });
 
-const editMilestone = (index) => {
-  console.log('Edit milestone:', index);
+const fetchDetails = async () => {
+  try {
+    const data = await managerService.getProject(projectId);
+    projectData.value = data;
+    
+    // Fetch available team members
+    const [team, freelancers] = await Promise.all([
+      managerService.getTeam(),
+      managerService.getFreelancers()
+    ]);
+    availableTeam.value = [...team, ...freelancers];
+  } catch (error) {
+    console.error('Failed to load project details:', error);
+  } finally {
+    isLoading.value = false;
+  }
 };
 
-const assignTeam = () => {
-  console.log('Assign team modal open');
+onMounted(fetchDetails);
+
+const approveRequest = async () => {
+  try {
+    const managerId = authState.user?.id;
+    await managerService.updateProject(projectId, { 
+      manager_id: managerId,
+      status: 'InProgress' 
+    });
+    router.push(`/projects/${projectId}`);
+  } catch (error) {
+    console.error('Failed to approve request:', error);
+  }
+};
+
+const handleAddMilestone = async () => {
+  if (!newMilestone.value.title) return;
+  try {
+    await managerService.addMilestone(projectId, newMilestone.value);
+    await fetchDetails();
+    isAddingMilestone.value = false;
+    newMilestone.value = { title: '', description: '', status: 'upcoming', due_date: '' };
+  } catch (error) {
+    console.error('Failed to add milestone:', error);
+  }
+};
+
+const removeMilestone = async (id) => {
+  if (!confirm('Delete this milestone?')) return;
+  try {
+    await managerService.deleteMilestone(id);
+    await fetchDetails();
+  } catch (error) {
+    console.error('Failed to delete milestone:', error);
+  }
+};
+
+const toggleTeamMember = async (userId) => {
+  try {
+    const isAssigned = projectData.value.team.some(m => m.user_id === userId);
+    if (isAssigned) {
+      await managerService.removeTeamMember(projectId, userId);
+    } else {
+      await managerService.addTeamMember(projectId, userId);
+    }
+    await fetchDetails();
+  } catch (error) {
+    console.error('Failed to toggle team member:', error);
+  }
 };
 
 const goBack = () => {
@@ -63,24 +112,36 @@ const goBack = () => {
 <template>
   <DashboardLayout>
     <!-- Header -->
-    <div class="flex flex-col gap-6">
-      <div class="flex items-center gap-4">
-        <button 
-          @click="goBack" 
-          class="p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:border-[var(--accent-color)]/30 transition-all group"
-        >
-          <ArrowLeft class="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
-        </button>
-        <div>
-          <div class="flex items-center gap-2 mb-1">
-             <Badge variant="info" class="text-[9px] uppercase font-black tracking-widest">Request #{{ requestId }}</Badge>
-             <span class="text-[var(--text-muted)] text-xs font-bold">{{ request.date }}</span>
+    <div class="flex flex-col gap-6" v-if="projectData">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <button 
+            @click="goBack" 
+            class="p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:border-[var(--accent-color)]/30 transition-all group"
+          >
+            <ArrowLeft class="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
+          </button>
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+               <Badge variant="info" class="text-[9px] uppercase font-black tracking-widest">Request #{{ projectData.project_id }}</Badge>
+               <span class="text-[var(--text-muted)] text-xs font-bold">{{ new Date(projectData.created_at).toLocaleDateString() }}</span>
+            </div>
+            <h1 class="text-3xl font-black text-[var(--text-main)] tracking-tighter">{{ projectData.title }}</h1>
           </div>
-          <h1 class="text-3xl font-black text-[var(--text-main)] tracking-tighter">{{ request.project }}</h1>
+        </div>
+        
+        <div v-if="projectData.status === 'Todo'" class="flex items-center gap-3">
+          <Button variant="danger" outline @click="() => router.push('/dashboard')">Reject Request</Button>
+          <Button @click="approveRequest">Accept & Start Project</Button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+      <!-- Loading View -->
+      <div v-if="isLoading" class="flex justify-center items-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--accent-color)]"></div>
+      </div>
+
+      <div v-else class="grid grid-cols-1 xl:grid-cols-3 gap-8">
         <!-- Main Analysis Content -->
         <div class="xl:col-span-2 space-y-8">
           
@@ -98,11 +159,8 @@ const goBack = () => {
                 </div>
               </div>
               <p class="text-[var(--text-main)]/90 leading-relaxed font-medium text-lg italic">
-                "{{ request.aiSummary }}"
+                "{{ projectData.ai_summary || 'Analyzing project requirements...' }}"
               </p>
-              
-              <!-- Decorative background element -->
-              <div class="absolute -right-10 -bottom-10 h-40 w-40 bg-violet-500/10 rounded-full blur-3xl"></div>
             </Card>
           </div>
 
@@ -113,56 +171,75 @@ const goBack = () => {
                 <Target class="h-6 w-6 text-[var(--accent-color)]" />
                 <h3 class="text-2xl font-black text-[var(--text-main)] tracking-tight">Project <span class="text-[var(--accent-color)]">Milestones</span></h3>
               </div>
-              <Button @click="editMilestone" variant="outline" size="sm" class="flex items-center gap-2 border-2 text-[10px] font-black uppercase tracking-widest px-4">
+              <Button @click="isAddingMilestone = true" variant="outline" size="sm" class="flex items-center gap-2 border-2 text-[10px] font-black uppercase tracking-widest px-4">
                 <Plus class="h-4 w-4" />
                 Add Milestone
               </Button>
             </div>
 
+            <!-- Add Milestone Form -->
+            <Card v-if="isAddingMilestone" class="p-6 border-dashed border-2 border-[var(--accent-color)]/30">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                  <label class="text-xs font-black uppercase text-[var(--text-muted)]">Title</label>
+                  <input v-model="newMilestone.title" type="text" class="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl p-3 text-[var(--text-main)] mt-1" placeholder="e.g. Design Proposal">
+                </div>
+                <div class="md:col-span-2">
+                  <label class="text-xs font-black uppercase text-[var(--text-muted)]">Description</label>
+                  <textarea v-model="newMilestone.description" class="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl p-3 text-[var(--text-main)] mt-1" rows="2"></textarea>
+                </div>
+                <div>
+                  <label class="text-xs font-black uppercase text-[var(--text-muted)]">Due Date</label>
+                  <input v-model="newMilestone.due_date" type="date" class="w-full bg-[var(--bg-main)] border border-[var(--border-color)] rounded-xl p-3 text-[var(--text-main)] mt-1">
+                </div>
+                <div class="flex items-end gap-2">
+                  <Button @click="handleAddMilestone" class="flex-1">Save</Button>
+                  <Button variant="outline" @click="isAddingMilestone = false">Cancel</Button>
+                </div>
+              </div>
+            </Card>
+
             <div class="space-y-4">
               <div 
-                v-for="(milestone, index) in request.milestones" 
-                :key="index"
+                v-for="(milestone, index) in projectData.milestones" 
+                :key="milestone.milestone_id"
                 class="group relative"
               >
-                <div class="absolute -inset-0.5 bg-gradient-to-r from-[var(--accent-color)]/20 to-transparent rounded-[1.5rem] opacity-0 group-hover:opacity-100 transition duration-300"></div>
-                <Card class="relative p-6 border-[var(--border-color)] hover:border-[var(--accent-color)]/30 transition-all duration-300 group-hover:translate-x-2">
+                <Card class="relative p-6 border-[var(--border-color)] hover:border-[var(--accent-color)]/30 transition-all duration-300">
                   <div class="flex items-start justify-between gap-4">
                     <div class="flex gap-5">
-                      <div class="mt-1 flex flex-col items-center gap-2">
-                        <div class="h-10 w-10 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-center font-black text-[var(--accent-color)] shadow-inner">
-                          {{ index + 1 }}
-                        </div>
-                        <div v-if="index !== request.milestones.length - 1" class="w-0.5 h-12 bg-gradient-to-b from-[var(--accent-color)]/50 to-transparent"></div>
+                      <div class="h-10 w-10 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)] flex items-center justify-center font-black text-[var(--accent-color)] shadow-inner">
+                        {{ index + 1 }}
                       </div>
                       <div class="flex-1">
-                        <h4 class="text-lg font-black text-[var(--text-main)] mb-1 group-hover:text-[var(--accent-color)] transition-colors tracking-tight">{{ milestone.title }}</h4>
+                        <h4 class="text-lg font-black text-[var(--text-main)] mb-1 tracking-tight">{{ milestone.title }}</h4>
                         <p class="text-sm text-[var(--text-muted)] font-medium leading-relaxed max-w-xl">{{ milestone.description }}</p>
+                        <div class="flex items-center gap-3 mt-3">
+                          <Badge :variant="milestone.status === 'completed' ? 'success' : 'warning'" class="uppercase text-[8px] font-black">{{ milestone.status }}</Badge>
+                          <span class="text-[10px] text-[var(--text-muted)] font-bold">Due: {{ milestone.due_date || 'N/A' }}</span>
+                        </div>
                       </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                      <button @click="editMilestone(index)" class="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:bg-[var(--accent-color)]/5 transition-all">
-                        <Edit3 class="h-4 w-4" />
-                      </button>
-                      <button class="p-2 rounded-xl text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/5 transition-all">
-                        <MoreVertical class="h-4 w-4" />
-                      </button>
-                    </div>
+                    <button @click="removeMilestone(milestone.milestone_id)" class="p-2 rounded-xl text-[var(--text-muted)] hover:text-rose-500 hover:bg-rose-500/5 transition-all">
+                      <Trash2 class="h-4 w-4" />
+                    </button>
                   </div>
                 </Card>
+              </div>
+              <div v-if="projectData.milestones.length === 0" class="text-center py-10 opacity-50">
+                <Target class="h-12 w-12 mx-auto mb-2 opacity-20" />
+                <p class="font-bold text-[var(--text-muted)] uppercase tracking-widest text-[10px]">No milestones defined yet</p>
               </div>
             </div>
           </div>
 
           <!-- Raw Request Section -->
           <div class="space-y-4">
-            <h3 class="text-lg font-black text-[var(--text-main)] tracking-widest uppercase px-2 opacity-50">Raw Client Request</h3>
+            <h3 class="text-lg font-black text-[var(--text-main)] tracking-widest uppercase px-2 opacity-50">Detailed Brief</h3>
             <Card class="bg-[var(--bg-main)]/50 border-dashed border-2 border-[var(--border-color)] p-8">
-              <div class="prose prose-slate max-w-none">
-                <p class="text-[var(--text-main)]/80 font-mono text-sm leading-loose bg-white/5 p-6 rounded-2xl border border-[var(--border-color)]/30">
-                  {{ request.rawRequest }}
-                </p>
-              </div>
+              <p class="text-[var(--text-main)]/80 font-medium leading-loose">
+                {{ projectData.description || 'No detailed brief provided by the client.' }}
+              </p>
             </Card>
           </div>
         </div>
@@ -173,80 +250,90 @@ const goBack = () => {
           <Card class="p-6 space-y-8 border-2 border-[var(--accent-color)]/10">
             <div class="space-y-6">
               <div class="flex items-center gap-4">
-                <Avatar :name="request.requester" size="lg" />
+                <Avatar :name="projectData.client.name" size="lg" />
                 <div>
-                  <h4 class="text-xl font-black text-[var(--text-main)] tracking-tight">{{ request.requester }}</h4>
-                  <p class="text-xs font-bold text-[var(--accent-color)] uppercase tracking-wider">{{ request.client }}</p>
+                  <h4 class="text-xl font-black text-[var(--text-main)] tracking-tight">{{ projectData.client.name }}</h4>
+                  <p class="text-xs font-bold text-[var(--accent-color)] uppercase tracking-wider">{{ projectData.client.email }}</p>
                 </div>
               </div>
 
-              <div class="grid grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 gap-4">
                 <div class="bg-[var(--bg-main)] p-4 rounded-3xl border border-[var(--border-color)]">
                   <div class="flex items-center gap-2 text-[var(--text-muted)] mb-1">
                     <DollarSign class="h-3 w-3" />
-                    <span class="text-[9px] font-black uppercase tracking-widest">Budget</span>
+                    <span class="text-[9px] font-black uppercase tracking-widest">Est. Budget</span>
                   </div>
-                  <p class="text-xl font-black text-[var(--text-main)] tracking-tighter">{{ request.budget }}</p>
+                  <p class="text-xl font-black text-[var(--text-main)] tracking-tighter">₹{{ Number(projectData.budget).toLocaleString() }}</p>
                 </div>
                 <div class="bg-[var(--bg-main)] p-4 rounded-3xl border border-[var(--border-color)]">
                   <div class="flex items-center gap-2 text-[var(--text-muted)] mb-1">
                     <Target class="h-3 w-3" />
-                    <span class="text-[9px] font-black uppercase tracking-widest">Priority</span>
+                    <span class="text-[9px] font-black uppercase tracking-widest">Priority Level</span>
                   </div>
-                  <Badge variant="danger" class="font-black px-3 py-1 text-[10px] tracking-widest">{{ request.priority }}</Badge>
+                  <Badge variant="danger" class="font-black px-3 py-1 text-[10px] tracking-widest">{{ projectData.priority }}</Badge>
                 </div>
               </div>
             </div>
 
-            <!-- Company Info -->
-            <div class="pt-6 border-t border-[var(--border-color)] space-y-4">
-              <div class="flex items-center gap-2">
-                <Building2 class="h-4 w-4 text-[var(--accent-color)]" />
-                <h5 class="text-[10px] font-black uppercase tracking-tighter text-[var(--text-muted)]">Company Profile</h5>
+            <!-- Squad Selection -->
+            <div class="pt-8 space-y-4 border-t border-[var(--border-color)]">
+              <div class="flex items-center justify-between mb-2">
+                <h5 class="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">Active Squad</h5>
+                <span class="text-[var(--accent-color)] font-black text-[10px]">{{ projectData.team.length }} Assigned</span>
               </div>
-              <div class="space-y-3">
-                <p class="text-sm font-bold text-[var(--text-main)]">{{ request.company.name }}</p>
-                <div class="flex items-center gap-2 text-xs text-[var(--text-muted)] font-medium">
-                  <span class="bg-[var(--bg-main)] px-2 py-0.5 rounded-lg border border-[var(--border-color)]">{{ request.company.industry }}</span>
-                  <span>•</span>
-                  <a href="#" class="text-[var(--accent-color)] hover:underline">{{ request.company.website }}</a>
+              
+              <div class="space-y-2 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+                <div v-for="member in projectData.team" :key="member.user_id" class="flex items-center justify-between p-3 rounded-2xl bg-[var(--bg-main)] border border-[var(--border-color)]">
+                   <div class="flex items-center gap-3">
+                     <Avatar :name="member.name" size="xs" />
+                     <span class="text-xs font-bold text-[var(--text-main)]">{{ member.name }}</span>
+                   </div>
+                   <button @click="toggleTeamMember(member.user_id)" class="text-rose-500 hover:bg-rose-500/10 p-1.5 rounded-lg transition-colors">
+                     <Trash2 class="h-4 w-4" />
+                   </button>
                 </div>
-                <p class="text-[11px] text-[var(--text-muted)] italic leading-relaxed">{{ request.company.description }}</p>
               </div>
-            </div>
 
-            <!-- Team Assignment -->
-            <div class="pt-8 space-y-4">
-              <Button @click="assignTeam" class="w-full bg-[var(--accent-color)] hover:shadow-2xl hover:shadow-[var(--accent-color)]/40 transition-all h-14 font-black uppercase tracking-widest text-xs flex items-center justify-center gap-3">
-                <UserPlus class="h-5 w-5" />
-                Assign Specialists
+              <Button @click="isAssigningTeam = !isAssigningTeam" variant="outline" class="w-full border-2 border-dashed h-12 text-[10px]">
+                {{ isAssigningTeam ? 'Close Member List' : '+ Assign Team Members' }}
               </Button>
-              <div class="text-center">
-                 <p class="text-[10px] font-bold text-[var(--text-muted)]">Choose from your pool of freelancers</p>
+
+              <div v-if="isAssigningTeam" class="space-y-2 mt-4">
+                <div 
+                  v-for="user in availableTeam.filter(u => !projectData.team.some(m => m.user_id === u.user_id))" 
+                  :key="user.user_id"
+                  @click="toggleTeamMember(user.user_id)"
+                  class="flex items-center gap-3 p-3 rounded-2xl border border-transparent hover:border-[var(--accent-color)]/30 hover:bg-[var(--accent-color)]/5 cursor-pointer transition-all"
+                >
+                  <Avatar :name="user.name" size="xs" />
+                  <div class="flex-1">
+                    <p class="text-xs font-bold text-[var(--text-main)]">{{ user.name }}</p>
+                    <p class="text-[8px] uppercase font-black text-[var(--text-muted)]">{{ user.role }}</p>
+                  </div>
+                  <Plus class="h-4 w-4 text-[var(--accent-color)]" />
+                </div>
               </div>
             </div>
-          </Card>
-
-          <!-- Timeline or Tags -->
-          <Card class="p-6 overflow-hidden relative">
-            <div class="relative z-10 flex items-center justify-between mb-2">
-               <h5 class="text-[10px] font-black uppercase tracking-widest text-[var(--text-muted)]">Project Pipeline</h5>
-               <Rocket class="h-4 w-4 text-[var(--accent-color)]" />
-            </div>
-            <p class="text-sm font-bold text-[var(--text-main)] mb-6">Ready to initiate?</p>
-            <div class="flex flex-wrap gap-2">
-              <span v-for="tag in ['UI/UX', 'Branding', 'Fast Track', 'Direct Request']" :key="tag" class="px-3 py-1.5 rounded-xl bg-[var(--bg-main)] text-[var(--text-muted)] text-[10px] font-black uppercase tracking-wider border border-[var(--border-color)]">
-                {{ tag }}
-              </span>
-            </div>
-            <!-- Glow decorative -->
-            <div class="absolute -right-8 -top-8 h-20 w-20 bg-[var(--accent-color)]/10 rounded-full blur-2xl"></div>
           </Card>
         </div>
       </div>
     </div>
   </DashboardLayout>
 </template>
+
+<style scoped>
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 10px;
+}
+</style>
+>
 
 <style scoped>
 /* Page Animations */

@@ -8,7 +8,7 @@ import {
   TrendingUp,
   Briefcase,
   CheckCircle,
-  DollarSign
+  IndianRupee
 } from 'lucide-vue-next';
 import { 
   StatCard, 
@@ -18,16 +18,48 @@ import {
 } from '../../components/ui';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import ProjectCard from '../../components/client/ProjectCard.vue';
-import { clientStats, clientProjects, recentActivity } from '../../data/clientMock.js';
+import { ref, onMounted } from 'vue';
+import { getDashboardStats, getMyProjects } from '../../services/clientService';
 
-const ongoingProjects = clientProjects.filter(p => p.status === 'Ongoing').slice(0, 2);
+const stats = ref(null);
+const ongoingProjects = ref([]);
+const recentActivity = ref([]); // CHANGED: added missing ref used in template
+const loading = ref(true);
+const error = ref(null);
+
+onMounted(async () => {
+  try {
+    const [statsData, projectsData] = await Promise.all([
+      getDashboardStats(),
+      getMyProjects({ status: 'InProgress' }) // CHANGED: backend uses 'InProgress' not 'ongoing'
+    ]);
+    // CHANGED: transform flat backend JSON {total_projects, ...} into array for StatsGrid v-for
+    stats.value = [
+      { label: 'Total Projects', value: String(statsData.total_projects || 0), icon: 'Briefcase' },
+      { label: 'Pending', value: String(statsData.pending_requests || 0), icon: 'Clock' },
+      { label: 'Completed', value: String(statsData.completed_projects || 0), icon: 'CheckCircle' },
+      { label: 'Budget Spent', value: `₹${Number(statsData.total_budget_spent || 0).toLocaleString()}`, icon: 'IndianRupee' }
+    ];
+    ongoingProjects.value = projectsData.slice(0, 2);
+    // CHANGED: build recentActivity from real projects data
+    recentActivity.value = projectsData.slice(0, 4).map((p, i) => ({
+      id: p.project_id, text: `Project "${p.title}" — ${p.status}`,
+      time: new Date(p.created_at).toLocaleDateString(), type: i % 2 === 0 ? 'update' : 'progress'
+    }));
+  } catch (err) {
+    error.value = 'Failed to load dashboard data';
+    console.error(err);
+  } finally {
+    loading.value = false;
+  }
+});
 
 const getIcon = (iconName) => {
   switch (iconName) {
     case 'Briefcase': return Briefcase;
     case 'Clock': return Clock;
     case 'CheckCircle': return CheckCircle;
-    case 'DollarSign': return DollarSign;
+    case 'IndianRupee': return IndianRupee;
     default: return Briefcase;
   }
 };
@@ -56,10 +88,13 @@ const getIcon = (iconName) => {
         </div>
       </div>
 
+      <div v-if="loading" class="text-center py-20">Loading dashboard...</div>
+      <div v-if="error" class="text-center py-20 text-red-500">{{ error }}</div>
+
       <!-- Stats Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div v-if="!loading && !error && stats" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         <StatCard 
-          v-for="(stat, idx) in clientStats" 
+          v-for="(stat, idx) in stats" 
           :key="stat.label"
           :label="stat.label"
           :value="stat.value"
@@ -85,7 +120,7 @@ const getIcon = (iconName) => {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <ProjectCard 
               v-for="project in ongoingProjects" 
-              :key="project.id" 
+              :key="project.project_id" 
               :project="project" 
             />
           </div>

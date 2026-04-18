@@ -19,10 +19,16 @@ class User(db.Model):
 
     is_freelancer = db.Column(db.Boolean, default=False)
     skills = db.Column(db.Text)
+    bio = db.Column(db.Text)
     phone = db.Column(db.String(20))
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-    
+    company = db.Column(db.String(100))
+    github = db.Column(db.String(200))
+    linkedin = db.Column(db.String(200))
+    twitter = db.Column(db.String(200))
+    industry = db.Column(db.String(100))
+    location = db.Column(db.String(100))
+    website = db.Column(db.String(200))
+    rating = db.Column(db.Float, default=5.0)
     managed_projects = db.relationship(
         "Project",
         foreign_keys="Project.manager_id",
@@ -43,11 +49,34 @@ class User(db.Model):
         backref="assignee",
         lazy=True
     )
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    @property
+    def active_task_count(self):
+        """Count of tasks assigned to this user that are not 'Done'."""
+        return sum(1 for task in self.assigned_tasks if task.status != 'Done')
 
     def __repr__(self):
         return f"<User {self.name}>"
 
+class Agency(db.Model):
+    __tablename__ = "agency_details"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(255), nullable=False)
+    tagline = db.Column(db.String(255))
+    address = db.Column(db.Text)
+    website = db.Column(db.String(255))
+    email = db.Column(db.String(255))
+    phone = db.Column(db.String(20))
 
+
+
+# Association table for project team members
+project_team = db.Table(
+    "project_team",
+    db.Column("project_id", db.Integer, db.ForeignKey("projects.project_id"), primary_key=True),
+    db.Column("user_id", db.Integer, db.ForeignKey("users.user_id"), primary_key=True)
+)
 
 class Project(db.Model):
     __tablename__ = "projects"
@@ -81,11 +110,34 @@ class Project(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     completed_at = db.Column(db.DateTime)
 
-    tasks = db.relationship("Task", backref="project", lazy=True)
-    comments = db.relationship("Comment", backref="project", lazy=True)
+    tasks = db.relationship("Task", backref="project", lazy=True, cascade="all, delete-orphan")
+    comments = db.relationship("Comment", backref="project", lazy=True, cascade="all, delete-orphan")
+    milestones = db.relationship("Milestone", backref="project", lazy=True, cascade="all, delete-orphan")
+    
+    # Team members (Many-to-Many)
+    team = db.relationship("User", secondary=project_team, backref=db.backref("team_projects", lazy=True))
 
     def __repr__(self):
         return f"<Project {self.title}>"
+
+
+
+class Milestone(db.Model):
+    __tablename__ = "milestones"
+    milestone_id = db.Column(db.Integer, primary_key=True)
+    project_id = db.Column(db.Integer, db.ForeignKey("projects.project_id"), nullable=False, index=True)
+    title = db.Column(db.String(255), nullable=False)
+    description = db.Column(db.Text)
+    status = db.Column(
+        db.Enum('upcoming', 'in-progress', 'completed', name="milestone_status"),
+        nullable=False,
+        default='upcoming'
+    )
+    due_date = db.Column(db.Date)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<Milestone {self.title}>"
 
 
 
@@ -165,6 +217,7 @@ class Comment(db.Model):
         lazy=True
     )
 
+    is_read = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):

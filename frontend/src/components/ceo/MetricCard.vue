@@ -5,12 +5,6 @@ import { StatCard } from '@/components/ui';
 defineProps({
   label: String,
   value: [String, Number],
-  trend: String,
-  trendType: {
-    type: String,
-    default: 'neutral',
-    validator: (v) => ['up', 'down', 'neutral'].includes(v)
-  },
   icon: Object
 });
 </script>
@@ -19,8 +13,6 @@ defineProps({
   <StatCard
     :label="label"
     :value="value"
-    :trend="trend"
-    :trendType="trendType"
     :icon="icon"
     class="!rounded-2xl border-none shadow-lg shadow-black/[0.03] bg-[var(--bg-card)] text-[var(--text-main)] overflow-hidden"
   >

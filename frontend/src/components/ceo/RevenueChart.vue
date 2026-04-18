@@ -1,15 +1,24 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 
-const series = ref([
-  {
-    name: 'Revenue',
-    data: [35000, 42000, 38000, 48000, 55000, 62000, 75000, 81000, 92000, 95000, 110000, 125000],
+const props = defineProps({
+  categories: {
+    type: Array,
+    default: () => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   },
-]);
+  series: {
+    type: Array,
+    default: () => [
+      {
+        name: 'Revenue',
+        data: [35000, 42000, 38000, 48000, 55000, 62000, 75000, 81000, 92000, 95000, 110000, 125000],
+      },
+    ]
+  }
+});
 
-const chartOptions = ref({
+const chartOptions = computed(() => ({
   chart: {
     type: 'area',
     height: 350,
@@ -38,7 +47,7 @@ const chartOptions = ref({
     },
   },
   xaxis: {
-    categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    categories: props.categories,
     axisBorder: {
       show: false,
     },
@@ -53,7 +62,7 @@ const chartOptions = ref({
   },
   yaxis: {
     labels: {
-      formatter: (val) => `$${val / 1000}k`,
+      formatter: (val) => `₹${Math.round(val / 1000)}k`,
       style: {
         colors: '#94a3b8',
       },
@@ -70,10 +79,10 @@ const chartOptions = ref({
   tooltip: {
     theme: 'dark',
     y: {
-      formatter: (val) => `$${val.toLocaleString()}`,
+      formatter: (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val),
     },
   },
-});
+}));
 </script>
 
 <template>
@@ -81,12 +90,7 @@ const chartOptions = ref({
     <div class="flex items-center justify-between mb-6">
       <div>
         <h3 class="text-lg font-bold text-[var(--text-main)] transition-colors">Revenue Analytics</h3>
-        <p class="text-sm text-[var(--text-muted)] transition-colors">Monthly revenue growth over the past year</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="flex items-center gap-1 text-xs font-bold text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded-full">
-          +14.2% Growth
-        </span>
+        <p class="text-sm text-[var(--text-muted)] transition-colors">Monthly revenue performance over the past year</p>
       </div>
     </div>
     <div class="h-[350px]">
@@ -94,7 +98,7 @@ const chartOptions = ref({
         type="area"
         height="100%"
         :options="chartOptions"
-        :series="series"
+        :series="props.series"
       />
     </div>
   </div>

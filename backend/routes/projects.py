@@ -29,7 +29,20 @@ def serialize_project(p):
             "name": p.manager.name,
             "email": p.manager.email
         } if p.manager else None,
-        "task_count": len(p.tasks)
+        "task_count": len(p.tasks),
+        "team": [{
+            "user_id": u.user_id,
+            "name": u.name,
+            "email": u.email,
+            "role": u.role
+        } for u in p.team],
+        "milestones": [{
+            "milestone_id": m.milestone_id,
+            "title": m.title,
+            "description": m.description,
+            "status": m.status,
+            "due_date": m.due_date.isoformat() if m.due_date else None
+        } for m in p.milestones]
     }
 
 
@@ -51,11 +64,20 @@ def get_projects(current_user):
 
     # Optional filters
     if request.args.get("status"):
-        query = query.filter_by(status=request.args.get("status"))
+        status_map = {
+            "ongoing": "InProgress",
+            "completed": "Completed",
+            "pending": "Todo"
+        }
+        status_val = request.args.get("status")
+        status_val = status_map.get(status_val.lower(), status_val)
+        query = query.filter_by(status=status_val)
     if request.args.get("priority"):
         query = query.filter_by(priority=request.args.get("priority"))
     if request.args.get("manager_id"):
         query = query.filter_by(manager_id=int(request.args.get("manager_id")))
+    if request.args.get("unassigned") == "true":
+        query = query.filter(Project.manager_id == None)
 
     projects = query.order_by(Project.created_at.desc()).all()
     return jsonify([serialize_project(p) for p in projects]), 200
@@ -178,6 +200,7 @@ def get_project_tasks(current_user, project_id):
         "status": t.status,
         "hours": float(t.hours) if t.hours else None,
         "due_date": t.due_date.isoformat() if t.due_date else None,
+        "has_unread_feedback": any(not c.is_read for c in t.comments),
         "created_at": t.created_at.isoformat(),
         "assignee": {
             "user_id": t.assignee.user_id,
@@ -213,3 +236,87 @@ def get_project_comments(current_user, project_id):
             "name": c.sender.name if c.sender else "Unknown"
         }
     } for c in comments]), 200
+
+
+# ── Project Team Management ───────────────────────────────────────────────────
+
+@projects_bp.route("/<int:project_id>/team", methods=["POST"])
+@token_required
+def add_team_member(current_user, project_id):
+    if current_user.role not in ["CEO", "Manager"]:
+        return jsonify({"error": "Unauthorized"}), 403
+    
+    p = Project.query.get_or_404(project_id)
+    data = request.get_json()
+    user_id = data.get("user_id")
+    
+    from models import User
+    u = User.query.get_or_404(user_id)
+    
+    if u not in p.team:
+        p.team.append(u)
+        db.session.commit()
+        
+    return jsonify(serialize_project(p)), 200
+
+@projects_bp.route("/<int:project_id>/team/<int:user_id>", methods=["DELETE"])
+@token_required
+def remove_team_member(current_user, project_id, user_id):
+    if current_user.role not in ["CEO", "Manager"]:
+        return jsonify({"error": "Unauthorized"}), 403
+    
+    p = Project.query.get_or_404(project_id)
+    from models import User
+    u = User.query.get_or_404(user_id)
+    
+    if u in p.team:
+        p.team.remove(u)
+        db.session.commit()
+        
+    return jsonify(serialize_project(p)), 200
+
+
+# ── Milestone Management ──────────────────────────────────────────────────────
+
+@projects_bp.route("/<int:project_id>/milestones", methods=["POST"])
+@token_required
+def add_milestone(current_user, project_id):
+    if current_user.role not in ["CEO", "Manager"]:
+        return jsonify({"error": "Unauthorized"}), 403
+    
+    from models import Milestone
+    data = request.get_json()
+    m = Milestone(
+        project_id=project_id,
+        title=data["title"],
+        description=data.get("description"),
+        status=data.get("status", "upcoming"),
+        due_date=date.fromisoformat(data["due_date"]) if data.get("due_date") else None
+    )
+    db.session.add(m)
+    db.session.commit()
+    return jsonify({"message": "Milestone added"}), 201
+
+@projects_bp.route("/milestones/<int:milestone_id>", methods=["PUT", "DELETE"])
+@token_required
+def manage_milestone(current_user, milestone_id):
+    if current_user.role not in ["CEO", "Manager"]:
+        return jsonify({"error": "Unauthorized"}), 403
+    
+    from models import Milestone
+    m = Milestone.query.get_or_404(milestone_id)
+    
+    if request.method == "DELETE":
+        db.session.delete(m)
+        db.session.commit()
+        return jsonify({"message": "Milestone deleted"}), 200
+    
+    data = request.get_json()
+    if "title" in data: m.title = data["title"]
+    if "description" in data: m.description = data["description"]
+    if "status" in data: m.status = data["status"]
+    if "due_date" in data:
+        m.due_date = date.fromisoformat(data["due_date"]) if data["due_date"] else None
+        
+    db.session.commit()
+    return jsonify({"message": "Milestone updated"}), 200

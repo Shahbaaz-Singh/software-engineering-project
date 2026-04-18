@@ -1,98 +1,56 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { onMounted, ref, computed } from 'vue';
 import { Search } from 'lucide-vue-next';
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import { Button } from '../../components/ui';
 import RequestCard from '../../components/requests/RequestCard.vue';
 import RequestFilters from '../../components/requests/RequestFilters.vue';
 import CreateRequestModal from '../../components/requests/CreateRequestModal.vue';
+import { managerService } from '../../services/managerService';
 
 const isCreateModalOpen = ref(false);
 const searchQuery = ref('');
 const activeFilter = ref('all');
+const isLoading = ref(true);
 
 const filters = [
-  { label: 'All Requests', value: 'all' },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Reviewing', value: 'reviewing' },
-  { label: 'Completed', value: 'completed' },
-  { label: 'Urgent', value: 'urgent' },
+  { label: 'All Pending', value: 'all' },
+  { label: 'Urgent', value: 'High' },
+  { label: 'Needs Review', value: 'Medium' }
 ];
 
-const requests = ref([
-  { 
-    id: 1, 
-    client: 'Tata Group', 
-    project: 'Logo Redesign & Branding', 
-    status: 'pending', 
-    date: '2 hours ago',
-    requester: 'Aditi Sharma',
-    priority: 'medium',
-    budget: '₹95,000',
-    description: 'Looking for a fresh, modern logo for our tech startup rebranding.'
-  },
-  { 
-    id: 2, 
-    client: 'Reliance Industries', 
-    project: 'SEO Strategy & Optimization', 
-    status: 'reviewing', 
-    date: '5 hours ago',
-    requester: 'Rohan Mehra',
-    priority: 'high',
-    budget: '₹2,10,000',
-    description: 'Need to improve organic traffic for our e-commerce platform.'
-  },
-  { 
-    id: 3, 
-    client: 'Infosys', 
-    project: 'Social Media Kit', 
-    status: 'urgent', 
-    date: '1 day ago',
-    requester: 'Chaitanya Reddy',
-    priority: 'urgent',
-    budget: '₹65,000',
-    description: 'High-priority request for an upcoming marketing campaign launch.'
-  },
-  { 
-    id: 4, 
-    client: 'Wipro', 
-    project: 'Mobile App UI Design', 
-    status: 'pending', 
-    date: '2 days ago',
-    requester: 'Divya Nair',
-    priority: 'medium',
-    budget: '₹3,20,000',
-    description: 'Complete UI overhaul for our fitness tracking application.'
-  },
-  { 
-    id: 5, 
-    client: 'HCL Tech', 
-    project: 'Newsletter Template', 
-    status: 'completed', 
-    date: '3 days ago',
-    requester: 'Eshan Gupta',
-    priority: 'low',
-    budget: '₹35,000',
-    description: 'Custom HTML email template for monthly developer updates.'
-  },
-  { 
-    id: 6, 
-    client: 'Mahindra & Mahindra', 
-    project: 'Website Audit', 
-    status: 'reviewing', 
-    date: '4 days ago',
-    requester: 'Farah Khan',
-    priority: 'medium',
-    budget: '₹1,25,000',
-    description: 'Performance and accessibility audit for our corporate portal.'
+const requests = ref([]);
+
+const fetchRequests = async () => {
+  try {
+    const data = await managerService.getPendingRequests();
+    requests.value = data.map(r => ({
+      id: r.project_id,
+      client: r.client?.name || 'Unknown',
+      project: r.title,
+      status: r.status,
+      date: new Date(r.created_at).toLocaleDateString(),
+      requester: r.client?.name || 'Unknown',
+      priority: r.priority,
+      budget: r.budget ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(r.budget) : 'N/A',
+      budgetRaw: r.budget,
+      description: r.description || r.ai_summary
+    }));
+  } catch (err) {
+    console.error('Failed to fetch requests', err);
+  } finally {
+    isLoading.value = false;
   }
-]);
+};
+
+onMounted(fetchRequests);
 
 const filteredRequests = computed(() => {
   let filtered = requests.value;
   
   if (activeFilter.value !== 'all') {
-    filtered = filtered.filter(req => req.status === activeFilter.value);
+    // Filter by priority since we're already only showing Todo/Pending status
+    filtered = filtered.filter(req => req.priority === activeFilter.value);
   }
   
   if (searchQuery.value) {
@@ -138,8 +96,13 @@ const filteredRequests = computed(() => {
         :filters="filters"
       />
 
+      <!-- Loading State -->
+      <div v-if="isLoading" class="flex justify-center items-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[var(--accent-color)]"></div>
+      </div>
+
       <!-- Requests List -->
-      <div v-if="filteredRequests.length > 0" class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
+      <div v-else-if="filteredRequests.length > 0" class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
         <RequestCard 
           v-for="req in filteredRequests" 
           :key="req.id" 
