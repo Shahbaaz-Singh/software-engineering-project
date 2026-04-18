@@ -22,8 +22,12 @@ onMounted(async () => {
 
 const filteredProjects = computed(() => {
   return projects.value.filter(p => {
-    const matchesSearch = p.name.toLowerCase().includes(searchQuery.value.toLowerCase());
-    const matchesTab = activeTab.value === 'all' || p.status.toLowerCase() === activeTab.value.toLowerCase();
+    const matchesSearch = (p.title || '').toLowerCase().includes(searchQuery.value.toLowerCase());
+    const normalizeStatus = (s) => (s || '').toLowerCase().replace(/\s/g, '');
+
+    const matchesTab =
+      activeTab.value === 'all' ||
+      normalizeStatus(p.status) === normalizeStatus(activeTab.value);
     return matchesSearch && matchesTab;
   });
 });
@@ -103,7 +107,7 @@ const tabs = ['all', 'in progress', 'review', 'pending', 'completed'];
       >
         <ProjectCard 
           v-for="project in filteredProjects" 
-          :key="project.id" 
+          :key="project.project_id" 
           :project="project" 
         />
       </div>

@@ -1,6 +1,6 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
-import { getCommentsByProject, sendProjectComment } from "../../services/employeeService";
+import { ref, computed, onMounted, watch } from 'vue';
+import { getMyProjects, getCommentsByProject, sendProjectComment } from "../../services/employeeService";
 import DashboardLayout from '../../components/layout/DashboardLayout.vue';
 import ChatBox from '../../components/chat/ChatBox.vue';
 import Card from '../../components/ui/Card.vue';
@@ -10,12 +10,47 @@ import { authState } from '../../store/auth';
 const selectedChat = ref(1);
 const isFreelancer = computed(() => authState.user.role === 'freelancer');
 
-const conversations = ref([
-  { id: 1, name: 'Project Tiger - Manager', type: 'manager', lastMsg: 'Updates on the design?', time: '10:15 AM', unread: 2 },
-  { id: 2, name: 'Sonal Varma (Client)', type: 'client', lastMsg: 'Looks good, proceed.', time: 'Yesterday', unread: 0 },
-  { id: 3, name: 'Internal - Design Team', type: 'manager', lastMsg: 'Sent the assets.', time: 'Mar 15', unread: 0 },
-  { id: 4, name: 'TechFlow - Client', type: 'client', lastMsg: 'Meeting at 4pm?', time: 'Mar 14', unread: 5 },
-]);
+const conversations = ref([]);
+const loading = ref(true);
+
+onMounted(async () => {
+  try {
+    const projects = await getMyProjects();
+    conversations.value = projects.map(p => ({
+      id: p.project_id,
+      name: p.title,
+      type: 'manager',
+      lastMsg: '',
+      time: '',
+      unread: 0
+    }));
+    if (conversations.value.length) {
+      selectedChat.value = conversations.value[0].id;
+      await loadMessages(conversations.value[0].id);
+    }
+  } catch (err) {
+    console.error(err);
+  } finally {
+    loading.value = false;
+  }
+});
+
+const loadMessages = async (projectId) => {
+  try {
+    const data = await getCommentsByProject(projectId);
+    messages.value = data.map(c => ({
+      id: c.comment_id,
+      sender: c.sender.name,   // <-- also fixes Bug 5 (see below)
+      message: c.message || ''
+    }));
+  } catch (err) {
+    console.error(err);
+  }
+};
+
+watch(selectedChat, async (newId) => {
+  if (newId) await loadMessages(newId);
+});
 
 const filteredConversations = computed(() => {
   if (isFreelancer.value) {
@@ -27,28 +62,10 @@ const filteredConversations = computed(() => {
 // ✅ REAL messages (API)
 const messages = ref([]);
 
-// ✅ FETCH messages
-onMounted(async () => {
-  try {
-    const data = await getCommentsByProject(1);
-
-    messages.value = data.map(c => ({
-      id: c.comment_id,
-      sender: c.user_name || "User",
-      message: c.message || ""
-    }));
-
-    console.log("MESSAGES:", messages.value);
-
-  } catch (err) {
-    console.error(err);
-  }
-});
-
 // ✅ SEND message (API)
 const handleSendMessage = async (content) => {
   try {
-    await sendProjectComment(1, content);
+    await sendProjectComment(selectedChat.value, content);
 
     messages.value.push({
       id: Date.now(),
@@ -120,7 +137,7 @@ const handleSendMessage = async (content) => {
         <!-- Chat -->
         <div class="flex-1 flex flex-col min-w-0">
           <ChatBox 
-            v-if="selectedChat && messages.length"
+            v-if="selectedChat"
             :channel-name="filteredConversations.find(c => c.id === selectedChat)?.name" 
             :messages="messages"
             @send="handleSendMessage"

@@ -29,7 +29,7 @@ defineProps({
               : 'bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-main)] rounded-bl-none'
           ]"
         >
-          {{ message.content }}
+          {{ message.message }}
         </div>
         <span class="text-[9px] font-bold text-[var(--text-muted)] mt-1.5 uppercase tracking-widest px-1">
           {{ message.time }}

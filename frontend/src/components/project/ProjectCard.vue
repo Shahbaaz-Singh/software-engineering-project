@@ -11,8 +11,10 @@ defineProps({
 });
 
 const getStatusColor = (status) => {
-  switch (status.toLowerCase()) {
-    case 'in progress': return 'info';
+  const s = (status || '').toLowerCase();
+
+  switch (s) {
+    case 'inprogress': return 'info';
     case 'pending': return 'default';
     case 'review': return 'review';
     case 'completed':
@@ -23,7 +25,7 @@ const getStatusColor = (status) => {
 </script>
 
 <template>
-  <router-link :to="`/employee/projects/${project.id}`" class="block group">
+  <router-link :to="`/employee/projects/${project.project_id}`" class="block group">
     <Card class="h-full border-[var(--border-color)] hover:border-[var(--accent-color)]/50 transition-all duration-300">
       <div class="flex flex-col h-full">
         <div class="flex justify-between items-start mb-4">
@@ -35,7 +37,7 @@ const getStatusColor = (status) => {
         </div>
 
         <h3 class="text-xl font-bold text-[var(--text-main)] mb-2 group-hover:text-[var(--accent-color)] transition-colors">
-          {{ project.name }}
+          {{ project.title }}
         </h3>
         <p class="text-sm text-[var(--text-muted)] line-clamp-2 mb-6 flex-1">
           {{ project.description }}

@@ -6,7 +6,10 @@ import ChatInput from './ChatInput.vue';
 import { authState } from '../../store/auth';
 
 const props = defineProps({
-  channelName: String,
+  channelName: {
+    type: String,
+    default: ''
+  },
   messages: Array,
   isRestricted: {
     type: Boolean,

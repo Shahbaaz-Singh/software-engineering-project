@@ -41,17 +41,17 @@ onMounted(async () => {
 
 // ✅ SAFE PROJECT (no UI break)
 const safeProject = computed(() => ({
-  name: project.value?.name || '',
+  name: project.value?.title || '',
   description: project.value?.description || '',
   status: project.value?.status || '',
   client: project.value?.client || {},
-  members: project.value?.members || [],
+  members: project.value?.team || [],
   files: project.value?.files || []
 }));
 
 // ✅ TASKS → MILESTONES
 const milestones = computed(() => {
-  return tasks.value.map(t => ({
+  return (tasks.value || []).map(t => ({
     id: t.task_id,
     title: t.title,
     description: t.description,
@@ -97,6 +97,12 @@ const handleFileUpload = (event) => {
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
+    if (!project.value) return;
+
+    if (!project.value.files) {
+      project.value.files = [];
+    }
+
     project.value.files.push({
       name: file.name,
       size: (file.size / (1024 * 1024)).toFixed(1) + ' MB',
@@ -109,7 +115,7 @@ const handleFileUpload = (event) => {
 </script>
 
 <template>
-  <DashboardLayout>
+  <DashboardLayout v-if="project">
     <div class="space-y-6">
       
       <!-- Header -->
@@ -133,6 +139,7 @@ const handleFileUpload = (event) => {
 
           <!-- ✅ MILESTONES -->
           <MilestoneList 
+            v-if="milestones && milestones.length"
             :milestones="milestones"
             :is-editable="true"
             @update-status="updateMilestoneStatus"
@@ -161,7 +168,7 @@ const handleFileUpload = (event) => {
         <!-- RIGHT -->
         <div class="space-y-8">
 
-          <TeamMembers :members="safeProject.members" />
+          <TeamMembers v-if="safeProject.members.length" :members="safeProject.members" />
 
           <Card>
             <h3>Client Info</h3>
@@ -170,7 +177,12 @@ const handleFileUpload = (event) => {
           </Card>
 
           <!-- ✅ CHAT -->
-          <ChatBox v-if="messages.length" :messages="messages" />
+          <ChatBox
+            v-if="messages.length"
+            channel-name="Manager Channel"
+            :messages="messages"
+            @send="handleSendMessage"
+          />
 
         </div>
       </div>
